@@ -9,8 +9,8 @@ use crate::ui::widgets::{self, Group};
 use crate::ui::window::Window;
 
 const SPONSOR_URL: &str = "https://github.com/sponsors/VoidedKN0X";
-const REPO_URL: &str = "https://github.com/VoidedKN0X/TapoCtrl";
-const ISSUES_URL: &str = "https://github.com/VoidedKN0X/TapoCtrl/issues";
+const REPO_URL: &str = "https://github.com/VoidedKN0X/TapoCtrl-Linux";
+const ISSUES_URL: &str = "https://github.com/VoidedKN0X/TapoCtrl-Linux/issues";
 const LICENCE_URL: &str = "https://www.gnu.org/licenses/gpl-3.0.html";
 
 /// The phone's name (its pretty host name), as Android shows the device name.
@@ -35,7 +35,7 @@ pub fn open(win: &Window) {
     texts.set_valign(gtk::Align::Center);
     texts.set_hexpand(true);
     texts.append(&gtk::Label::builder().label(phone_name()).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["title-2"]).build());
-    texts.append(&gtk::Label::builder().label(t("Home network only · no cloud")).xalign(0.0).css_classes(["mono", "dim-label", "caption"]).build());
+    texts.append(&gtk::Label::builder().label(t("Home network only · no cloud")).xalign(0.0).wrap(true).css_classes(["mono", "dim-label", "caption"]).build());
     head.append(&texts);
     body.append(&head);
 
@@ -47,7 +47,7 @@ pub fn open(win: &Window) {
     let g = Group::new(Some(t("About")));
     for (title, sub, icon, url) in [
         (t("Report a bug"), t("Found a problem or have an idea? Open an issue on GitHub"), "dialog-warning-symbolic", ISSUES_URL),
-        (t("Source code"), "github.com/VoidedKN0X/TapoCtrl", "text-x-generic-symbolic", REPO_URL),
+        (t("Source code"), "github.com/VoidedKN0X/TapoCtrl-Linux", "text-x-generic-symbolic", REPO_URL),
     ] {
         let w = win.clone();
         g.add(&widgets::nav_row(title, Some(sub), Some(icon), move || widgets::open_url(&w, url)));

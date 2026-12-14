@@ -408,6 +408,26 @@ pub fn page(win: &Window) -> adw::NavigationPage {
             }
         });
     }
+    // For checking layouts on a device: TAPOCTRL_WIDTHS=1 prints the widgets that ask for more than a
+    // 360 px phone has.
+    if std::env::var("TAPOCTRL_WIDTHS").is_ok() {
+        let w = win.clone();
+        glib::timeout_add_local_once(std::time::Duration::from_millis(5000), move || {
+            fn walk(w: &gtk::Widget, depth: usize) {
+                let (min, _, _, _) = w.measure(gtk::Orientation::Horizontal, -1);
+                if min <= 300 {
+                    return;
+                }
+                eprintln!("{}{} {} {:?} {:?}", " ".repeat(depth), w.type_().name(), min, w.css_classes(), w.downcast_ref::<gtk::Label>().map(|l| l.label()));
+                let mut c = w.first_child();
+                while let Some(ch) = c {
+                    walk(&ch, depth + 1);
+                    c = ch.next_sibling();
+                }
+            }
+            walk(w.widget().upcast_ref(), 0);
+        });
+    }
     if let Some(px) = std::env::var("TAPOCTRL_SCROLL").ok().and_then(|v| v.parse::<f64>().ok()) {
         let w = win.clone();
         glib::timeout_add_local_once(std::time::Duration::from_millis(3000), move || {

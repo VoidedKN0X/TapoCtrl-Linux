@@ -147,10 +147,12 @@ fn chart(s: &Series, selected: Rc<Cell<Option<usize>>>, on_tap: Rc<dyn Fn()>) ->
         Range::Month => 5,
         Range::Year => 1,
     };
-    let labels = gtk::Box::builder().orientation(gtk::Orientation::Horizontal).homogeneous(true).build();
-    for (i, bar) in s.bars.iter().enumerate() {
-        let l = gtk::Label::builder().label(if i % every == 0 { bar_label(s.range, bar, false) } else { String::new() }).css_classes(["meta"]).build();
-        labels.append(&l);
+    // Each label spans the bars up to the next one, so 24 hour columns never ask for more width than
+    // a phone has (a label in each column did, with longer hour labels in some languages).
+    let labels = gtk::Grid::builder().column_homogeneous(true).build();
+    for (i, bar) in s.bars.iter().enumerate().step_by(every.max(1)) {
+        let l = gtk::Label::builder().label(bar_label(s.range, bar, false)).xalign(0.0).css_classes(["meta"]).build();
+        labels.attach(&l, i as i32, 0, every.min(n - i) as i32, 1);
     }
     b.append(&labels);
     b

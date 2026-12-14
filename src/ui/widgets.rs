@@ -360,7 +360,8 @@ pub fn wordmark() -> gtk::Label {
 pub fn status_tag(text: &str, class: &str) -> gtk::Box {
     let b = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     b.set_valign(gtk::Align::Center);
-    let l = gtk::Label::builder().label(text.to_uppercase()).css_classes(["status-text"]).build();
+    // Long states in other languages shorten instead of widening the tile grid past the screen.
+    let l = gtk::Label::builder().label(text.to_uppercase()).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["status-text"]).build();
     let d = gtk::Box::builder().css_classes(["status-dot"]).valign(gtk::Align::Center).build();
     if !class.is_empty() {
         l.add_css_class(class);
