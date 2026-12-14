@@ -1,0 +1,93 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! The one window (AppRoot.kt): no tabs, the device list is home and everything else opens on top of
+//! it; toasts; the layer the easter egg plays on; and the app lock watching when you leave and return.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use adw::prelude::*;
+
+#[derive(Clone)]
+pub struct Window(Rc<Inner>);
+
+struct Inner {
+    win: adw::ApplicationWindow,
+    nav: adw::NavigationView,
+    toasts: adw::ToastOverlay,
+    overlay: gtk::Overlay,
+}
+
+thread_local! {
+    static CURRENT: RefCell<Option<Window>> = const { RefCell::new(None) };
+}
+
+impl Window {
+    pub fn new(app: &adw::Application) -> Self {
+        let nav = adw::NavigationView::new();
+        let toasts = adw::ToastOverlay::new();
+        toasts.set_child(Some(&nav));
+        let overlay = gtk::Overlay::new();
+        overlay.set_child(Some(&toasts));
+        let win = adw::ApplicationWindow::builder().application(app).title("TapoCtrl").default_width(400).default_height(800).width_request(360).height_request(294).content(&overlay).build();
+        win.connect_is_active_notify(|w| {
+            crate::debug(if w.is_active() { "window active" } else { "window inactive" });
+            if w.is_active() {
+                crate::ui::lock::on_foreground();
+                // Back in the app: Home asks every device again (Android: on resume).
+                if crate::data::lock::is_open() || !crate::data::lock::enabled() {
+                    crate::ui::home::on_resume();
+                }
+            } else {
+                crate::ui::lock::on_background();
+            }
+        });
+        let this = Self(Rc::new(Inner { win, nav, toasts, overlay }));
+        CURRENT.with(|c| c.replace(Some(this.clone())));
+        this
+    }
+
+    pub fn current() -> Option<Window> {
+        CURRENT.with(|c| c.borrow().clone())
+    }
+    pub fn present(&self) {
+        self.0.win.present();
+    }
+    pub fn widget(&self) -> &adw::ApplicationWindow {
+        &self.0.win
+    }
+    pub fn nav(&self) -> &adw::NavigationView {
+        &self.0.nav
+    }
+    /// The layer over everything (the easter egg plays there).
+    pub fn overlay(&self) -> &gtk::Overlay {
+        &self.0.overlay
+    }
+    pub fn push(&self, p: &adw::NavigationPage) {
+        self.0.nav.push(p);
+    }
+    pub fn pop(&self) {
+        self.0.nav.pop();
+    }
+    pub fn toast(&self, t: &str) {
+        let toast = adw::Toast::new(&gtk::glib::markup_escape_text(t));
+        toast.set_timeout(4);
+        self.0.toasts.add_toast(toast);
+    }
+
+    /// Builds Home, and the lock screen over it when the app lock is on.
+    pub fn start(&self) {
+        self.0.nav.replace(&[crate::ui::home::page(self)]);
+        if crate::data::lock::enabled() && !crate::data::lock::is_open() {
+            crate::ui::lock::lock_screen(self);
+        }
+    }
+
+    /// Pops `page` if it's on the stack.
+    pub fn close_page(&self, page: &adw::NavigationPage) {
+        if self.0.nav.visible_page().as_ref() == Some(page) {
+            self.0.nav.pop();
+        } else if let Some(prev) = self.0.nav.previous_page(page) {
+            self.0.nav.pop_to_page(&prev);
+        }
+    }
+}

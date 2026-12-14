@@ -1,0 +1,40 @@
+[package]
+name = "tapoctrl"
+version = "1.0.0"
+edition = "2024"
+license = "GPL-3.0-only"
+description = "TapoCtrl for Linux phones: Tapo plugs, bulbs and cameras on your home network, without the cloud (GTK4/libadwaita)"
+
+[dependencies]
+gtk = { package = "gtk4", version = "0.11", features = ["v4_20"] }
+adw = { package = "libadwaita", version = "0.9", features = ["v1_8"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"] }
+# All the cryptography (KLAP, securePassthrough's RSA, the cameras' TLS, SPAKE2+ on P-256, AES-CCM,
+# the app lock's PBKDF2) comes from the system's OpenSSL (libssl3), already on every postmarketOS phone.
+openssl = "0.10"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+base64 = "0.22"
+async-channel = "2"
+libc = "0.2"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+oo7 = { version = "0.7", default-features = false, features = ["tokio", "openssl_crypto"] }
+
+[build-dependencies]
+glib-build-tools = "0.22"
+
+[profile.release]
+# Small without losing anything: optimise for size, whole-program LTO, no unwinding tables.
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
+
+# Quicker builds for trying things on the phone: PROFILE=phonetest.
+[profile.phonetest]
+inherits = "release"
+lto = false
+codegen-units = 16
+opt-level = 1
+strip = true

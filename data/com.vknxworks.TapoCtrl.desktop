@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=TapoCtrl
+GenericName=Smart plug and bulb control
+Comment=Your Tapo plugs, bulbs and cameras on your home network, without the cloud
+Exec=tapoctrl
+Icon=com.vknxworks.TapoCtrl
+Terminal=false
+Categories=Utility;Network;GTK;
+Keywords=Tapo;TP-Link;plug;bulb;light;camera;smart home;energy;KLAP;
+StartupNotify=true
+X-Purism-FormFactor=Workstation;Mobile;
