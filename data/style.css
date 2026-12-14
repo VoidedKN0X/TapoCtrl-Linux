@@ -28,7 +28,9 @@ progressbar > trough > progress { background: var(--accent-bg-color); }
 /* TabTitle: headlineSmall, semibold, right under the wordmark. */
 .tab-title { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; margin: 2px 20px 10px 20px; }
 /* ScreenTopBar: a 44 square back button with a thin edge, the title (titleLarge) on the left. */
-headerbar.ctrl-backbar { padding: 12px 12px 8px 16px; min-height: 48px; background: var(--window-bg-color); box-shadow: none; }
+/* With the header bar's own 6 a side: the back square and the last action 20 from the edges (ScreenTopBar:
+   Gutter on both sides). */
+headerbar.ctrl-backbar { padding: 12px 14px 8px 14px; min-height: 48px; background: var(--window-bg-color); box-shadow: none; }
 headerbar.ctrl-backbar > windowhandle > box > box.start > button.square-button { margin-right: 14px; }
 .back-title { font-size: 18px; font-weight: 600; }
 .square-button { min-width: 44px; min-height: 44px; border-radius: 14px; background: var(--card-bg-color); border: 1px solid var(--ctrl-border); padding: 0; font-weight: 800; }
@@ -130,4 +132,5 @@ row.mono-subtitle .subtitle { font-family: monospace; font-size: 12px; }
 .egg { padding: 12px 20px; border-radius: 999px; background: var(--ctrl-tab-fill); color: var(--ctrl-tab-ink); font-weight: 600; font-size: 16px; }
 .chart { min-height: 120px; }
 /* Home's top row (TabTitle): the wordmark on the left, the buttons and the profile picture on the right. */
-headerbar.home-bar { padding: 12px 14px 4px 20px; min-height: 48px; box-shadow: none; }
+/* With the header bar's own 6 a side: the wordmark 20 in, the profile picture 20 from the right. */
+headerbar.home-bar { padding: 12px 14px 4px 14px; min-height: 48px; box-shadow: none; }
