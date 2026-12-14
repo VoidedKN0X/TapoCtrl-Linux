@@ -70,8 +70,15 @@ Everything TapoCtrl for Android does, on a Linux phone:
   Android app's file format (never your Tapo account, and never a camera certificate).
 - **App lock** with its own PIN (PBKDF2 with a key in the keyring, growing waits after wrong PINs) and
   optional fingerprint unlock through fprintd; the device list is encrypted at rest.
-- System, Light, Dark and Pure black themes, colour from the system accent, reduce transparency, and
-  English, Dutch, French and German following the phone's language. And a small easter egg.
+- **Ctrl Tonal look**, as in TapoCtrl 0.14 for Android: every screen built from deep tones of one colour
+  family (soft light ones in light mode), cards and settings lists as solid rounded blocks one tone above
+  the background with icons in small tiles, how many devices are on in a glowing ring on Home, and the
+  phone's own fonts (its monospace font for addresses, labels and figures). System, Light, Dark and Pure
+  black themes. **Colour from wallpaper** (on by default) takes the tones from the phone's accent colour,
+  otherwise from TapoCtrl's mint; **Reduce transparency** makes floating layers solid. Switches tick
+  through feedbackd.
+- English, Dutch, French and German following the phone's language.
+- **A hidden easter egg**: switch the same device on and off five times within four seconds.
 
 ## Build
 
@@ -89,7 +96,8 @@ the known answers of the Android app's tests (RFC 9383, python-kasa, pytapo and 
 discovery, energy history, firmware updates) for testing without real devices: run it, then start
 TapoCtrl with `TAPOCTRL_TEST_LOOPBACK=1 TAPOCTRL_TEST_HTTP_PORT=8080 TAPOCTRL_TEST_HTTPS_PORT=8443
 TAPOCTRL_TEST_UDP_PORT=20002` (without that variable loopback addresses are refused like any other
-non-private address), or run `cargo test against_mock -- --ignored` with the mock on ports 18080,
+non-private address; add `TAPOCTRL_TEST=1` so the test instance gets its own app id and keyring items and
+never talks to a running TapoCtrl), or run `cargo test against_mock -- --ignored` with the mock on ports 18080,
 18443 and 20002.
 
 Translations come from the Android app's strings: `python3 -I scripts/i18n.py table . <TapoCtrl>/app/src/main/res`
@@ -104,4 +112,9 @@ hiding other apps' floating windows over the PIN and account screens, confirming
 the phone's screen lock (TapoCtrl asks for a fingerprint through fprintd instead when one is enrolled),
 the Android per-app language setting (TapoCtrl follows the session's language), and the Android
 Keystore/StrongBox (keys live in the keyring instead). The CSV and settings files are saved through
-the file chooser instead of Android's document picker.
+the file chooser instead of Android's document picker. **Colour from wallpaper**: Phosh offers apps no wallpaper
+colours (Material You), so TapoCtrl works its tones out from the accent colour chosen in the phone's
+settings (libadwaita's system accent) the same way Android does from its own colour. **The app icon** is
+the Android one on its dark tile: a desktop icon can't switch between the light and dark tile with the
+theme, and Phosh has no themed (monochrome) icons. **The ring's glow** is drawn as soft wide strokes, as
+GTK has no blur for drawn shapes.

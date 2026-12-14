@@ -45,8 +45,8 @@ pub fn open(win: &Window) {
         });
     }
     let intro = widgets::text(if saved { t("To change the account (for example after changing your Tapo password), enter it again.") } else { t("Your plugs, bulbs and cameras check the Tapo account they were set up with. Enter its email and password once. TapoCtrl turns them into the hashes the devices check, keeps only those, and forgets the password (unless you keep it for older firmware below).") }, &["dim-label"]);
-    intro.set_margin_start(18);
-    intro.set_margin_end(18);
+    intro.set_margin_start(20);
+    intro.set_margin_end(20);
     intro.set_margin_top(14);
     intro.set_margin_bottom(10);
     body.append(&intro);
@@ -62,8 +62,8 @@ pub fn open(win: &Window) {
     g.add(&keep);
     body.append(&g.root);
     let foot = gtk::Box::new(gtk::Orientation::Vertical, 12);
-    foot.set_margin_start(12);
-    foot.set_margin_end(12);
+    foot.set_margin_start(20);
+    foot.set_margin_end(20);
     foot.set_margin_top(12);
     let save = widgets::cta(t("Save"), None, |_| {});
     save.set_sensitive(false);

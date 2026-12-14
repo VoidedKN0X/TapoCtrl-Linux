@@ -15,14 +15,42 @@ use crate::ui::window::Window;
 
 // ---------------------------------------------------------------- pages
 
-/// A pushed screen: header with back button and title, `content` below (put it in [scroll] yourself
-/// when it should scroll). Returns the page and its header (for actions).
+/// A pushed screen with Android's top bar (ScreenTopBar): a 44 square back button with a thin edge,
+/// the title on the left (titleLarge, follows the page's title), actions on the right (pack_end on the
+/// returned header). `content` goes below (put it in [scroll] yourself when it should scroll).
 pub fn page(title: &str, content: &impl IsA<gtk::Widget>) -> (adw::NavigationPage, adw::HeaderBar) {
-    let header = adw::HeaderBar::new();
+    let header = adw::HeaderBar::builder().show_back_button(false).show_start_title_buttons(false).show_end_title_buttons(false).css_classes(["ctrl-backbar"]).build();
+    header.set_title_widget(Some(&gtk::Box::new(gtk::Orientation::Horizontal, 0)));
+    let back = gtk::Button::builder().icon_name("go-previous-symbolic").tooltip_text(t("Back")).css_classes(["square-button"]).valign(gtk::Align::Center).action_name("navigation.pop").build();
+    header.pack_start(&back);
+    let tl = gtk::Label::builder().label(title).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["back-title"]).valign(gtk::Align::Center).build();
+    header.pack_start(&tl);
     let tv = adw::ToolbarView::new();
     tv.add_top_bar(&header);
     tv.set_content(Some(content));
-    (adw::NavigationPage::builder().title(if title.is_empty() { "TapoCtrl" } else { title }).child(&tv).build(), header)
+    let page = adw::NavigationPage::builder().title(if title.is_empty() { "TapoCtrl" } else { title }).child(&tv).build();
+    // Pages that learn their name later (a device's) set the page title; the bar follows it.
+    page.connect_title_notify(move |p| tl.set_label(&p.title()));
+    (page, header)
+}
+
+/// A light tick through feedbackd, as Android's haptic feedback ("button-pressed", "button-released").
+pub fn haptic(event: &'static str) {
+    gtk::gio::DBusProxy::for_bus(
+        gtk::gio::BusType::Session,
+        gtk::gio::DBusProxyFlags::DO_NOT_LOAD_PROPERTIES | gtk::gio::DBusProxyFlags::DO_NOT_CONNECT_SIGNALS,
+        None,
+        "org.sigxcpu.Feedback",
+        "/org/sigxcpu/Feedback",
+        "org.sigxcpu.Feedback",
+        gtk::gio::Cancellable::NONE,
+        move |r| {
+            if let Ok(p) = r {
+                let hints = glib::VariantDict::new(None).end();
+                p.call("TriggerFeedback", Some(&(crate::app_id(), event, hints, -1i32).to_variant()), gtk::gio::DBusCallFlags::NONE, 1000, gtk::gio::Cancellable::NONE, |_| {});
+            }
+        },
+    );
 }
 
 /// A vertical box in a scrolled, width-clamped column (the usual screen body).
@@ -93,11 +121,17 @@ impl Group {
 
 }
 
+/// A row's icon in its small rounded tile (GroupRow: 36, corners 12, icon 18, the raised tone).
+pub fn row_tile(name: &str) -> gtk::Image {
+    let i = gtk::Image::from_icon_name(name);
+    i.add_css_class("row-tile");
+    i.set_valign(gtk::Align::Center);
+    i
+}
+
 fn prefix_icon(row: &adw::ActionRow, icon: Option<&str>) {
     if let Some(i) = icon {
-        let img = gtk::Image::from_icon_name(i);
-        img.add_css_class("dim-label");
-        row.add_prefix(&img);
+        row.add_prefix(&row_tile(i));
     }
 }
 
@@ -147,11 +181,13 @@ pub fn switch_row(title: &str, subtitle: Option<&str>, icon: Option<&str>, activ
         r.set_subtitle(&glib::markup_escape_text(s));
     }
     if let Some(i) = icon {
-        let img = gtk::Image::from_icon_name(i);
-        img.add_css_class("dim-label");
-        r.add_prefix(&img);
+        r.add_prefix(&row_tile(i));
     }
-    r.connect_active_notify(move |r| on(r.is_active()));
+    r.connect_active_notify(move |r| {
+        // A light tick when flipped, like the system switches (islandToggle).
+        haptic(if r.is_active() { "button-pressed" } else { "button-released" });
+        on(r.is_active())
+    });
     r
 }
 
@@ -316,8 +352,8 @@ pub fn icon_button(icon: &str, tooltip: &str, on: impl Fn(&gtk::Button) + 'stati
 pub fn chips<T: Clone + PartialEq + 'static>(items: Vec<(T, String)>, selected: Option<T>, on: impl Fn(T) + 'static) -> gtk::ScrolledWindow {
     let b = gtk::Box::new(gtk::Orientation::Horizontal, 6);
     b.add_css_class("filter-chips");
-    b.set_margin_start(14);
-    b.set_margin_end(14);
+    b.set_margin_start(20);
+    b.set_margin_end(20);
     b.set_margin_top(4);
     b.set_margin_bottom(6);
     let on = Rc::new(on);
@@ -362,6 +398,10 @@ pub fn status_tag(text: &str, class: &str) -> gtk::Box {
     b.set_valign(gtk::Align::Center);
     // Long states in other languages shorten instead of widening the tile grid past the screen.
     let l = gtk::Label::builder().label(text.to_uppercase()).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["status-text"]).build();
+    // Short states ("ON") always show whole; only long ones shorten.
+    if text.chars().count() <= 9 {
+        l.set_ellipsize(gtk::pango::EllipsizeMode::None);
+    }
     let d = gtk::Box::builder().css_classes(["status-dot"]).valign(gtk::Align::Center).build();
     if !class.is_empty() {
         l.add_css_class(class);
@@ -381,8 +421,8 @@ pub fn card(child: &impl IsA<gtk::Widget>, on: Option<Box<dyn Fn()>>) -> gtk::Wi
         Some(f) => {
             let b = gtk::Button::builder().child(&inner).css_classes(["card-button"]).build();
             b.connect_clicked(move |_| f());
-            b.set_margin_start(12);
-            b.set_margin_end(12);
+            b.set_margin_start(20);
+            b.set_margin_end(20);
             b.set_margin_top(6);
             b.set_margin_bottom(6);
             b.upcast()
@@ -395,50 +435,86 @@ pub fn card(child: &impl IsA<gtk::Widget>, on: Option<Box<dyn Fn()>>) -> gtk::Wi
 }
 
 
-/// The hero ring: the print's progress as one accent ring with content inside.
-pub fn ring(fraction: f64, size: i32, stroke: f64, content: &impl IsA<gtk::Widget>) -> gtk::Overlay {
+/// The Pulse hero ring (CtrlHeroRing): one ring showing `fraction` in the accent, a sweep from the
+/// accent to a lighter tint and back, over a soft glow, with `content` inside. 236 by 236 with an 18 wide
+/// stroke; it moves from `from` to `fraction` over 0.9 s (animateFloatAsState, tween 900).
+pub fn ring(from: f64, fraction: f64, content: &impl IsA<gtk::Widget>) -> gtk::Overlay {
+    const SIZE: i32 = 236;
+    const STROKE: f64 = 18.0;
     let o = gtk::Overlay::new();
-    let area = gtk::DrawingArea::new();
-    area.set_content_width(size);
-    area.set_content_height(size);
-    let f = fraction.clamp(0.0, 1.0);
+    let area = gtk::DrawingArea::builder().content_width(SIZE).content_height(SIZE).halign(gtk::Align::Center).build();
+    let shown = Rc::new(std::cell::Cell::new(from.clamp(0.0, 1.0)));
+    let target = fraction.clamp(0.0, 1.0);
+    let sh = shown.clone();
     area.set_draw_func(move |_, cr, w, h| {
-        let (w, h) = (w as f64, h as f64);
-        let r = (w.min(h) - stroke) / 2.0 - 8.0;
-        let (cx, cy) = (w / 2.0, h / 2.0);
-        let dark = adw::StyleManager::default().is_dark();
-        let track = if dark { (0.086, 0.090, 0.106) } else { (0.902, 0.910, 0.925) };
-        cr.set_line_width(stroke);
-        cr.set_source_rgb(track.0, track.1, track.2);
-        cr.arc(cx, cy, r, 0.0, 2.0 * std::f64::consts::PI);
-        cr.stroke().ok();
-        if f > 0.0 {
-            let a = crate::theme::accent_fill();
-            let start = -std::f64::consts::FRAC_PI_2;
-            let end = start + f * 2.0 * std::f64::consts::PI;
-            // A soft glow under the arc.
-            cr.set_line_cap(gtk::cairo::LineCap::Round);
-            cr.set_source_rgba(a.red() as f64, a.green() as f64, a.blue() as f64, if dark { 0.18 } else { 0.12 });
-            cr.set_line_width(stroke * 2.0);
-            cr.arc(cx, cy, r, start, end);
-            cr.stroke().ok();
-            cr.set_source_rgb(a.red() as f64, a.green() as f64, a.blue() as f64);
-            cr.set_line_width(stroke);
-            cr.arc(cx, cy, r, start, end);
-            cr.stroke().ok();
+        use std::f64::consts::{FRAC_PI_2, TAU};
+        let pal = crate::theme::palette();
+        let size = w.min(h) as f64;
+        let (cx, cy) = (w as f64 / 2.0, h as f64 / 2.0);
+        let r = size / 2.0 - (STROKE / 2.0 + 8.0);
+        let set = |c: crate::theme::Rgb, a: f64| cr.set_source_rgba(c.0 as f64, c.1 as f64, c.2 as f64, a);
+        set(pal.ring_track, 1.0);
+        cr.set_line_width(STROKE);
+        cr.arc(cx, cy, r, 0.0, TAU);
+        let _ = cr.stroke();
+        let sweep = sh.get() * TAU;
+        if sweep <= 0.0 {
+            return;
         }
+        let start = -FRAC_PI_2;
+        let light = pal.glow.lerp(crate::theme::Rgb(1.0, 1.0, 1.0), 0.45);
+        // The glow: wide, faint strokes under the ring, in place of Compose's 14dp blur.
+        let glow = if pal.dark { 0.55 } else { 0.35 };
+        cr.set_line_cap(gtk::cairo::LineCap::Round);
+        for (extra, a) in [(26.0, 0.10), (16.0, 0.16), (8.0, 0.24)] {
+            set(pal.glow, glow * a);
+            cr.set_line_width(STROKE + extra);
+            cr.arc(cx, cy, r, start, start + sweep);
+            let _ = cr.stroke();
+        }
+        // Drawn in short pieces so the colour runs round the ring: accent, lighter halfway, accent.
+        cr.set_line_width(STROKE);
+        let n = ((sweep / TAU) * 120.0).ceil().max(1.0) as usize;
+        for i in 0..n {
+            let a0 = start + sweep * i as f64 / n as f64;
+            let a1 = start + sweep * (i + 1) as f64 / n as f64;
+            let pos = ((a0 + a1) / 2.0 - start) / TAU;
+            let f = 1.0 - (pos * 2.0 - 1.0).abs();
+            set(pal.glow.lerp(light, f as f32), 1.0);
+            cr.set_line_cap(if i > 0 && i + 1 < n { gtk::cairo::LineCap::Butt } else { gtk::cairo::LineCap::Round });
+            cr.arc(cx, cy, r, a0, a1 + 0.002);
+            let _ = cr.stroke();
+        }
+    });
+    if (target - shown.get()).abs() > 1e-6 {
+        let begin = std::time::Instant::now();
+        let a2 = area.clone();
+        let from = shown.get();
+        area.add_tick_callback(move |_, _| {
+            let p = (begin.elapsed().as_secs_f64() / 0.9).min(1.0);
+            let eased = 1.0 - (1.0 - p).powi(3);
+            shown.set(from + (target - from) * eased);
+            a2.queue_draw();
+            if p >= 1.0 { glib::ControlFlow::Break } else { glib::ControlFlow::Continue }
+        });
+    }
+    // Drawn in the palette's colours: again when they change.
+    let a3 = area.downgrade();
+    crate::theme::on_change(move || {
+        let Some(a) = a3.upgrade() else { return false };
+        a.queue_draw();
+        true
     });
     o.set_child(Some(&area));
     let c = content.clone().upcast::<gtk::Widget>();
     c.set_halign(gtk::Align::Center);
     c.set_valign(gtk::Align::Center);
+    c.set_margin_start(36);
+    c.set_margin_end(36);
     o.add_overlay(&c);
     o.set_halign(gtk::Align::Center);
     o
 }
-
-
-
 
 /// Asks for one line of text. `on` gets it when confirmed (empty allowed when `allow_empty`).
 pub fn ask_text(win: &Window, title: &str, body: Option<&str>, label: &str, initial: &str, confirm_label: &str, allow_empty: bool, on: impl Fn(String) + 'static) {

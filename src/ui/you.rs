@@ -27,7 +27,7 @@ pub fn open(win: &Window) {
     head.set_margin_end(22);
     head.set_margin_top(14);
     head.set_margin_bottom(18);
-    let tile = gtk::Image::builder().icon_name("phone-symbolic").pixel_size(30).css_classes(["hero"]).build();
+    let tile = gtk::Image::builder().icon_name("phone-symbolic").pixel_size(30).css_classes(["hero-tile"]).build();
     tile.set_size_request(68, 68);
     tile.set_valign(gtk::Align::Center);
     head.append(&tile);
@@ -59,8 +59,8 @@ pub fn open(win: &Window) {
     body.append(&g.root);
 
     let foot = gtk::Box::new(gtk::Orientation::Vertical, 14);
-    foot.set_margin_start(12);
-    foot.set_margin_end(12);
+    foot.set_margin_start(20);
+    foot.set_margin_end(20);
     foot.set_margin_top(18);
     let w = win.clone();
     foot.append(&widgets::cta(t("Support TapoCtrl"), Some("starred-symbolic"), move |_| widgets::open_url(&w, SPONSOR_URL)));

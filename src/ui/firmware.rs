@@ -131,8 +131,8 @@ fn render(s: &Rc<Screen>) {
     g.add(&widgets::row(t("Installed version"), Some(current.as_deref().unwrap_or(t("Unknown"))), Some("software-update-available-symbolic")));
     s.holder.append(&g.root);
     let b = gtk::Box::new(gtk::Orientation::Vertical, 12);
-    b.set_margin_start(12);
-    b.set_margin_end(12);
+    b.set_margin_start(20);
+    b.set_margin_end(20);
     b.set_margin_top(10);
     let state = s.state.borrow().clone();
     let check_btn = |label: &str| {

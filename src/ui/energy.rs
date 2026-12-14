@@ -98,31 +98,27 @@ fn chart(s: &Series, selected: Rc<Cell<Option<usize>>>, on_tap: Rc<dyn Fn()>) ->
         let slot = w / n;
         let gap = (slot * 0.22).min(6.0);
         let bw = (slot - gap).max(1.0);
-        let m = crate::theme::muted();
-        cr.set_source_rgba(m.red() as f64, m.green() as f64, m.blue() as f64, 0.35);
+        // BarChart: gridlines and empty slots in the raised tone, bars in the progress fill, the tapped one in the accent.
+        let pal = crate::theme::palette();
+        let set = |c: crate::theme::Rgb| cr.set_source_rgb(c.0 as f64, c.1 as f64, c.2 as f64);
+        set(pal.raised);
         cr.set_line_width(1.0);
         cr.move_to(0.0, 0.5);
         cr.line_to(w, 0.5);
         cr.move_to(0.0, h - 0.5);
         cr.line_to(w, h - 0.5);
         let _ = cr.stroke();
-        let fill = crate::theme::text();
-        let acc = crate::theme::accent_fill();
         for (i, v) in bars.iter().enumerate() {
             let x = i as f64 * slot + gap / 2.0;
             match v {
                 None => {
-                    cr.set_source_rgba(m.red() as f64, m.green() as f64, m.blue() as f64, 0.3);
+                    set(pal.raised);
                     cr.rectangle(x, h - 2.0, bw, 2.0);
                     let _ = cr.fill();
                 }
                 Some(v) => {
                     let bh = (v / max * h).max(if *v > 0.0 { 2.0 } else { 0.0 });
-                    if sel.get() == Some(i) {
-                        cr.set_source_rgb(acc.red() as f64, acc.green() as f64, acc.blue() as f64);
-                    } else {
-                        cr.set_source_rgba(fill.red() as f64, fill.green() as f64, fill.blue() as f64, 0.55);
-                    }
+                    set(if sel.get() == Some(i) { pal.accent } else { pal.progress_fill });
                     crate::ui::device::rounded(cr, x, h - bh, bw, bh, (bw / 2.0).min(3.0));
                     let _ = cr.fill();
                 }
@@ -163,7 +159,7 @@ pub fn open(win: &Window, id: &str) {
     let series: Rc<RefCell<Option<Series>>> = Rc::new(RefCell::new(None));
     let body = widgets::column();
     // Four equal buttons across, as on Android.
-    let chips = gtk::Box::builder().orientation(gtk::Orientation::Horizontal).spacing(8).homogeneous(true).margin_start(12).margin_end(12).margin_top(8).margin_bottom(4).css_classes(["segmented"]).build();
+    let chips = gtk::Box::builder().orientation(gtk::Orientation::Horizontal).spacing(6).homogeneous(true).margin_start(20).margin_end(20).margin_top(8).margin_bottom(4).css_classes(["segmented"]).build();
     let mut first: Option<gtk::ToggleButton> = None;
     for r in Range::ALL {
         let tb = gtk::ToggleButton::builder().child(&gtk::Label::builder().label(range_label(r)).ellipsize(gtk::pango::EllipsizeMode::End).build()).active(r == Range::Today).build();
@@ -176,8 +172,8 @@ pub fn open(win: &Window, id: &str) {
     }
     body.append(&chips);
     let content = gtk::Box::new(gtk::Orientation::Vertical, 14);
-    content.set_margin_start(12);
-    content.set_margin_end(12);
+    content.set_margin_start(20);
+    content.set_margin_end(20);
     content.set_margin_top(6);
     body.append(&content);
     let foot = widgets::text(t("Read from the plug's own energy memory, on your network. Reading it never switches the plug or changes anything on it. Hours and days follow the plug's clock."), &["group-footer"]);

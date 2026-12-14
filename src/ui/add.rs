@@ -267,8 +267,8 @@ fn render_scan(s: &Rc<Screen>) {
     if scanning {
         let (done, total) = s.progress.get();
         let b = gtk::Box::new(gtk::Orientation::Vertical, 8);
-        b.set_margin_start(14);
-        b.set_margin_end(14);
+        b.set_margin_start(20);
+        b.set_margin_end(20);
         b.set_margin_top(12);
         b.set_margin_bottom(8);
         b.append(&widgets::progress(if total > 0 { done as f64 / total as f64 } else { 0.0 }, "accent"));
@@ -321,8 +321,8 @@ pub fn open_with(win: &Window, address: Option<&str>) {
     let body = widgets::column();
     let (page, _) = widgets::page(t("Add a device"), &widgets::scroll(&body));
     let top = gtk::Box::new(gtk::Orientation::Vertical, 12);
-    top.set_margin_start(12);
-    top.set_margin_end(12);
+    top.set_margin_start(20);
+    top.set_margin_end(20);
     top.set_margin_top(10);
     let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).build();
     let ip = adw::EntryRow::builder().title(t("Device address (IP)")).input_purpose(gtk::InputPurpose::Number).build();

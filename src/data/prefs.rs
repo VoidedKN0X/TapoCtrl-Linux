@@ -12,8 +12,10 @@ use serde::{Deserialize, Serialize};
 pub struct Prefs {
     /// "SYSTEM", "LIGHT", "DARK" or "BLACK".
     pub theme: String,
-    /// The phone's accent colour instead of TapoCtrl's green (Android: colour from wallpaper).
-    pub dynamic_color: bool,
+    /// "Colour from wallpaper" (on by default since Ctrl Island): the tones come from the phone's accent
+    /// colour instead of TapoCtrl's mint. A new key, so the old switch (off by default before) doesn't
+    /// carry over.
+    pub wallpaper_colour: bool,
     /// Solid panels instead of glass.
     pub reduce_transparency: bool,
     /// Devices as a two-column grid (true) or a list.
@@ -36,7 +38,7 @@ impl Default for Prefs {
     fn default() -> Self {
         Self {
             theme: "SYSTEM".into(),
-            dynamic_color: false,
+            wallpaper_colour: true,
             reduce_transparency: false,
             grid: true,
             tariff: String::new(),

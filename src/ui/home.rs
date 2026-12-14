@@ -23,6 +23,8 @@ thread_local! {
     static REFRESHING: Cell<bool> = const { Cell::new(false) };
     /// Toggles per device in the last 4 seconds (the disco easter egg).
     static FLICKS: RefCell<Vec<(String, i64)>> = const { RefCell::new(Vec::new()) };
+    /// The ring's share last shown, so a rebuild moves it on from there (animateFloatAsState).
+    static RING_SHOWN: Cell<f64> = const { Cell::new(0.0) };
 }
 
 /// Back in the app: every device is asked again (reads only).
@@ -154,27 +156,31 @@ fn tile(win: &Window, d: &SavedDevice, s: Option<&DeviceState>, compact: bool) -
 fn account_prompt(win: &Window) -> gtk::Widget {
     let b = gtk::Box::new(gtk::Orientation::Vertical, 6);
     b.add_css_class("hero");
-    b.append(&gtk::Label::builder().label(t("Tapo account").to_uppercase()).xalign(0.0).css_classes(["hero-label"]).build());
-    b.append(&gtk::Label::builder().label(t("Enter your Tapo account")).xalign(0.0).wrap(true).css_classes(["title-3"]).build());
-    b.append(&gtk::Label::builder().label(t("Your devices only answer to the account they were set up with. Enter it once; it stays on this phone.")).xalign(0.0).wrap(true).build());
-    let btn = gtk::Button::builder().child(&b).css_classes(["card-button"]).margin_start(12).margin_end(12).margin_top(4).margin_bottom(4).build();
+    b.append(&gtk::Label::builder().label(t("Tapo account")).xalign(0.0).css_classes(["hero-label"]).build());
+    b.set_spacing(14);
+    let text = gtk::Box::new(gtk::Orientation::Vertical, 2);
+    text.append(&gtk::Label::builder().label(t("Enter your Tapo account")).xalign(0.0).wrap(true).css_classes(["hero-title"]).build());
+    text.append(&gtk::Label::builder().label(t("Your devices only answer to the account they were set up with. Enter it once; it stays on this phone.")).xalign(0.0).wrap(true).build());
+    b.append(&text);
+    let btn = gtk::Button::builder().child(&b).css_classes(["card-button", "hero-button"]).margin_start(20).margin_end(20).margin_top(4).margin_bottom(4).build();
     let w = win.clone();
     btn.connect_clicked(move |_| crate::ui::account::open(&w));
     btn.upcast()
 }
 
-/// Pulse: how many devices are on, as one ring lit for their share of all devices.
+/// PulseRingHero: how many devices are on inside a glowing ring lit for their share of all devices,
+/// "of N devices" under it.
 fn hero(list: &[SavedDevice], states: &std::collections::HashMap<String, DeviceState>) -> gtk::Widget {
     let on = list.iter().filter(|d| states.get(&d.id).and_then(|s| s.info.as_ref()).and_then(|i| i.on) == Some(true)).count();
     let inner = gtk::Box::new(gtk::Orientation::Vertical, 0);
     inner.append(&gtk::Label::builder().label(on.to_string()).css_classes(["ring-number"]).build());
-    inner.append(&gtk::Label::builder().label(t("Devices on")).css_classes(["dim-label"]).build());
+    inner.append(&gtk::Label::builder().label(t("Devices on")).justify(gtk::Justification::Center).wrap(true).lines(2).css_classes(["ring-label"]).build());
     let frac = if list.is_empty() { 0.0 } else { on as f64 / list.len() as f64 };
-    let b = gtk::Box::new(gtk::Orientation::Vertical, 8);
-    b.set_margin_top(4);
-    b.set_margin_bottom(8);
-    b.append(&widgets::ring(frac, 200, 12.0, &inner));
-    b.append(&gtk::Label::builder().label(f("of {a0} devices", &[("a0", &list.len())])).css_classes(["ring-line"]).build());
+    let from = RING_SHOWN.with(|r| r.replace(frac));
+    let b = gtk::Box::new(gtk::Orientation::Vertical, 14);
+    b.add_css_class("ring-hero");
+    b.append(&widgets::ring(from, frac, &inner));
+    b.append(&gtk::Label::builder().label(f("of {a0} devices", &[("a0", &list.len())])).justify(gtk::Justification::Center).wrap(true).css_classes(["ring-line"]).build());
     b.upcast()
 }
 
@@ -223,7 +229,7 @@ fn content(win: &Window, refresh_holder: &gtk::Box) -> gtk::Box {
     let arranging = ARRANGING.with(|a| a.get()) && list.len() > 1;
     let n = list.len() as i64;
     let label = widgets::label(&if list.is_empty() { String::new() } else { p("{a0} device", "{a0} devices", n, &[("a0", &n)]) });
-    label.set_margin_start(18);
+    label.set_margin_start(20);
     label.set_visible(!list.is_empty());
     body.append(&label);
     body.append(&widgets::tab_title(t("Devices")));
@@ -264,8 +270,8 @@ fn content(win: &Window, refresh_holder: &gtk::Box) -> gtk::Box {
     }
     if arranging {
         let hint = widgets::text(t("Move devices up or down and put them in rooms. This is kept on this phone only; nothing is sent to the devices."), &["dim-label", "caption"]);
-        hint.set_margin_start(18);
-        hint.set_margin_end(18);
+        hint.set_margin_start(20);
+        hint.set_margin_end(20);
         hint.set_margin_bottom(6);
         body.append(&hint);
         for (i, d) in list.iter().enumerate() {
@@ -283,7 +289,7 @@ fn content(win: &Window, refresh_holder: &gtk::Box) -> gtk::Box {
     }
     let shown: Vec<&SavedDevice> = list.iter().filter(|d| room.as_ref().is_none_or(|r| &d.room == r)).collect();
     if s.grid {
-        let grid = gtk::Grid::builder().column_spacing(12).row_spacing(12).column_homogeneous(true).margin_start(12).margin_end(12).margin_top(6).build();
+        let grid = gtk::Grid::builder().column_spacing(12).row_spacing(12).column_homogeneous(true).margin_start(20).margin_end(20).margin_top(6).build();
         for (i, d) in shown.iter().enumerate() {
             grid.attach(&tile(win, d, states.get(&d.id), true), (i % 2) as i32, (i / 2) as i32, 1, 1);
         }
@@ -308,11 +314,10 @@ pub fn rebuild() {
 }
 
 pub fn page(win: &Window) -> adw::NavigationPage {
-    let header = adw::HeaderBar::new();
+    let header = adw::HeaderBar::builder().css_classes(["home-bar"]).build();
     header.set_show_title(false);
     header.set_show_back_button(false);
     let wm = widgets::wordmark();
-    wm.set_margin_start(6);
     header.pack_start(&wm);
     header.pack_end(&avatar(win));
     let actions = gtk::Box::new(gtk::Orientation::Horizontal, 10);

@@ -113,12 +113,15 @@ pub fn hero_card(label: &str, meta: &str, big: &str, sub: &str, on: Option<Box<d
     let b = gtk::Box::new(gtk::Orientation::Vertical, 4);
     b.add_css_class("hero");
     let head = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    head.append(&gtk::Label::builder().label(label.to_uppercase()).xalign(0.0).hexpand(true).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["hero-label"]).build());
-    head.append(&gtk::Label::builder().label(meta).css_classes(["hero-label", "dim-label"]).build());
+    head.append(&gtk::Label::builder().label(label).xalign(0.0).hexpand(true).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["hero-label"]).build());
+    head.append(&gtk::Label::builder().label(meta).css_classes(["hero-label"]).build());
     b.append(&head);
-    b.append(&gtk::Label::builder().label(big).xalign(0.0).css_classes(["hero-number"]).build());
-    b.append(&gtk::Label::builder().label(sub).xalign(0.0).wrap(true).build());
-    let btn = gtk::Button::builder().child(&b).css_classes(["card-button"]).margin_start(12).margin_end(12).margin_top(10).margin_bottom(10).sensitive(on.is_some()).build();
+    b.set_spacing(14);
+    let text = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    text.append(&gtk::Label::builder().label(big).xalign(0.0).css_classes(["hero-number"]).build());
+    text.append(&gtk::Label::builder().label(sub).xalign(0.0).wrap(true).build());
+    b.append(&text);
+    let btn = gtk::Button::builder().child(&b).css_classes(["card-button", "hero-button"]).margin_start(20).margin_end(20).margin_top(10).margin_bottom(10).sensitive(on.is_some()).build();
     if let Some(f) = on {
         btn.connect_clicked(move |_| f());
     }
@@ -351,8 +354,8 @@ fn energy_group(win: &Window, id: &str, s: &DeviceState, body: &gtk::Box) {
     let kwh = |wh: Option<f64>| wh.map(|w| format!("{} kWh", num(w / 1000.0, 2))).unwrap_or_else(|| "–".into());
     let cost = |wh: Option<f64>| -> Option<String> { Some(format!("{} {}", num(wh? / 1000.0 * price?, 2), p.currency)) };
     let b = gtk::Box::new(gtk::Orientation::Vertical, 12);
-    b.set_margin_start(12);
-    b.set_margin_end(12);
+    b.set_margin_start(20);
+    b.set_margin_end(20);
     b.set_margin_top(10);
     let l = widgets::label(t("Energy"));
     l.set_margin_start(10);
@@ -457,11 +460,7 @@ fn content(win: &Window, id: &str, page: &adw::NavigationPage) -> gtk::Box {
             }
             _ => None,
         };
-        let card = hero_card(&label, &d.ip, big, sub, action);
-        if on == Some(false) {
-            card.add_css_class("hero-off");
-        }
-        body.append(&card);
+        body.append(&hero_card(&label, &d.ip, big, sub, action));
     }
     if let Some(i) = &info {
         if i.is_light() || i.is_switch() {
