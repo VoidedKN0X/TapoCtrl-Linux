@@ -8,7 +8,7 @@ sh scripts/build-phone.sh --release
 R=target/release-pkg/TapoCtrl-Linux-$V-aarch64-alpine
 rm -rf "$R"; mkdir -p "$R"
 cp target/aarch64-unknown-linux-musl/release/tapoctrl "$R/"
-cp data/com.vknxworks.TapoCtrl.desktop data/icons/com.vknxworks.TapoCtrl.png LICENSE "$R/"
+cp data/com.vknxworks.TapoCtrl.desktop data/com.vknxworks.TapoCtrl.metainfo.xml data/icons/com.vknxworks.TapoCtrl.png LICENSE "$R/"
 cat > "$R/install.sh" <<'INST'
 #!/bin/sh
 # Installs TapoCtrl for the current user (no root). Run on the phone:  sh install.sh
