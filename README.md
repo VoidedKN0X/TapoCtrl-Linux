@@ -116,5 +116,4 @@ the file chooser instead of Android's document picker. **Colour from wallpaper**
 colours (Material You), so TapoCtrl works its tones out from the accent colour chosen in the phone's
 settings (libadwaita's system accent) the same way Android does from its own colour. **The app icon** is
 the Android one on its dark tile: a desktop icon can't switch between the light and dark tile with the
-theme, and Phosh has no themed (monochrome) icons. **The ring's glow** is drawn as soft wide strokes, as
-GTK has no blur for drawn shapes.
+theme, and Phosh has no themed (monochrome) icons.

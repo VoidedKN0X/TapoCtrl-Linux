@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
+#[allow(dead_code)] // shared, identical in every Ctrl app; here only for the glow's radius (Android's tab bar doesn't blur)
+pub mod blurbar;
+pub mod glow;
 pub mod account;
 pub mod add;
 pub mod camera;
