@@ -1,6 +1,6 @@
 [package]
 name = "tapoctrl"
-version = "1.0.3"
+version = "1.0.4"
 edition = "2024"
 license = "GPL-3.0-only"
 description = "TapoCtrl for Linux phones: Tapo plugs, bulbs and cameras on your home network, without the cloud (GTK4/libadwaita)"
