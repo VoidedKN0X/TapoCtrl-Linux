@@ -80,33 +80,14 @@ Everything TapoCtrl for Android does, on a Linux phone:
 - English, Dutch, French and German following the phone's language.
 - **A hidden easter egg**: switch the same device on and off five times within four seconds.
 
-## Build
+## License
 
-```sh
-scripts/make-sysroot.sh                          # once: the phone's libraries (Alpine aarch64)
-scripts/build-phone.sh --release                 # cross-build for the phone
-PHONE=user@172.16.42.1 scripts/install-phone.sh  # build and install into the phone's ~/.local
-scripts/make-release.sh                          # the release tarball
-cargo build && cargo test                        # a quick check on a computer
-```
-
-All cryptography comes from the system's OpenSSL. The protocol code is checked by unit tests against
-the known answers of the Android app's tests (RFC 9383, python-kasa, pytapo and the tapo crate).
-`tools/mock-tapo` simulates a set of devices on 127.0.0.x (every protocol, both camera logins,
-discovery, energy history, firmware updates) for testing without real devices: run it, then start
-TapoCtrl with `TAPOCTRL_TEST_LOOPBACK=1 TAPOCTRL_TEST_HTTP_PORT=8080 TAPOCTRL_TEST_HTTPS_PORT=8443
-TAPOCTRL_TEST_UDP_PORT=20002` (without that variable loopback addresses are refused like any other
-non-private address; add `TAPOCTRL_TEST=1` so the test instance gets its own app id and keyring items and
-never talks to a running TapoCtrl), or run `cargo test against_mock -- --ignored` with the mock on ports 18080,
-18443 and 20002.
-
-Translations come from the Android app's strings: `python3 -I scripts/i18n.py table . <TapoCtrl>/app/src/main/res`
-(with `data/i18n/manual-*.json` for the Linux-only wording).
-
-License: GPL-3.0-only, like TapoCtrl. Tapo is a trademark of TP-Link; TapoCtrl isn't made by or
+GPL-3.0-only, like TapoCtrl. Tapo is a trademark of TP-Link; TapoCtrl isn't made by or
 affiliated with TP-Link.
 
-Not possible on Phosh: **Hide in screenshots** and **Hide in recent apps** (apps can't hide themselves
+## Not possible on Phosh
+
+**Hide in screenshots** and **Hide in recent apps** (apps can't hide themselves
 from screenshots or the app switcher there; the switches are kept for exported settings files),
 hiding other apps' floating windows over the PIN and account screens, confirming "Forgot PIN?" with
 the phone's screen lock (TapoCtrl asks for a fingerprint through fprintd instead when one is enrolled),
@@ -117,3 +98,7 @@ colours (Material You), so TapoCtrl works its tones out from the accent colour c
 settings (libadwaita's system accent) the same way Android does from its own colour. **The app icon** is
 the Android one on its dark tile: a desktop icon can't switch between the light and dark tile with the
 theme, and Phosh has no themed (monochrome) icons.
+
+## Development
+
+Building from source and testing: [DEVELOPMENT.md](DEVELOPMENT.md).

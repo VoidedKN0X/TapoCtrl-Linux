@@ -366,7 +366,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     };
     REBUILD.with(|r| r.replace(Some(fill.clone())));
     // For checking screens: TAPOCTRL_ARRANGE=1 opens Home in "Arrange devices".
-    if std::env::var("TAPOCTRL_ARRANGE").is_ok() {
+    if crate::test_env("TAPOCTRL_ARRANGE").is_ok() {
         ARRANGING.with(|a| a.set(true));
     }
     fill();
@@ -405,7 +405,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     tv.add_top_bar(&header);
     tv.set_content(Some(&sc));
     // For checking screens on a device: TAPOCTRL_PAGE=you|settings|add|account|device/1|…
-    if let Ok(p) = std::env::var("TAPOCTRL_PAGE") {
+    if let Ok(p) = crate::test_env("TAPOCTRL_PAGE") {
         let w = win.clone();
         glib::timeout_add_local_once(std::time::Duration::from_millis(1200), move || {
             for one in p.split(',') {
@@ -415,7 +415,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     }
     // For checking layouts on a device: TAPOCTRL_WIDTHS=1 prints the widgets that ask for more than a
     // 360 px phone has.
-    if std::env::var("TAPOCTRL_WIDTHS").is_ok() {
+    if crate::test_env("TAPOCTRL_WIDTHS").is_ok() {
         let w = win.clone();
         glib::timeout_add_local_once(std::time::Duration::from_millis(5000), move || {
             fn walk(w: &gtk::Widget, depth: usize) {
@@ -433,7 +433,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
             walk(w.widget().upcast_ref(), 0);
         });
     }
-    if let Some(px) = std::env::var("TAPOCTRL_SCROLL").ok().and_then(|v| v.parse::<f64>().ok()) {
+    if let Some(px) = crate::test_env("TAPOCTRL_SCROLL").ok().and_then(|v| v.parse::<f64>().ok()) {
         let w = win.clone();
         glib::timeout_add_local_once(std::time::Duration::from_millis(3000), move || {
             fn find(w: &gtk::Widget) -> Option<gtk::ScrolledWindow> {

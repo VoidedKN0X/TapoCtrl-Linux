@@ -274,14 +274,14 @@ pub fn start() {
 /// TAPOCTRL_TEST_LOOPBACK, for the simulated devices), so screens can be checked without typing.
 fn seed_for_testing() {
     // TAPOCTRL_SEED_ACCOUNT="email|password": a test account for the simulated devices, when none is saved.
-    if let Some((e, p)) = std::env::var("TAPOCTRL_SEED_ACCOUNT").ok().and_then(|v| v.split_once('|').map(|(a, b)| (a.to_string(), b.to_string()))) {
+    if let Some((e, p)) = crate::test_env("TAPOCTRL_SEED_ACCOUNT").ok().and_then(|v| v.split_once('|').map(|(a, b)| (a.to_string(), b.to_string()))) {
         if !account::saved() {
             rt::spawn_local(async move {
                 devices_blocking_save(e, p).await;
             });
         }
     }
-    let Ok(seed) = std::env::var("TAPOCTRL_SEED") else { return };
+    let Ok(seed) = crate::test_env("TAPOCTRL_SEED") else { return };
     if !devices().is_empty() {
         return;
     }

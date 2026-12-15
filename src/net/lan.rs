@@ -12,7 +12,7 @@ use std::net::{IpAddr, Ipv4Addr};
 
 /// The simulated-device mode (loopback addresses allowed); off unless the variable is set.
 pub fn test_loopback() -> bool {
-    std::env::var("TAPOCTRL_TEST_LOOPBACK").as_deref() == Ok("1")
+    crate::test_env("TAPOCTRL_TEST_LOOPBACK").as_deref() == Ok("1")
 }
 
 /// A private IPv4 address from text such as "192.168.1.20", or None for anything else.
@@ -45,7 +45,7 @@ pub fn is_private(a: &IpAddr) -> bool {
 
 fn test_port(ip: &Ipv4Addr, var: &str, normal: u16) -> u16 {
     if ip.is_loopback() && test_loopback() {
-        if let Some(p) = std::env::var(var).ok().and_then(|v| v.parse::<u16>().ok()) {
+        if let Some(p) = crate::test_env(var).ok().and_then(|v| v.parse::<u16>().ok()) {
             return p;
         }
     }

@@ -64,6 +64,14 @@ impl Window {
     }
     pub fn push(&self, p: &adw::NavigationPage) {
         self.0.nav.push(p);
+        // A new screen never starts with a text field focused (that pops up the on-screen keyboard)
+        // or a selectable text selected.
+        let w = self.0.win.clone();
+        gtk::glib::idle_add_local_once(move || {
+            if GtkWindowExt::focus(&w).is_some_and(|f| f.is::<gtk::Text>() || f.is::<gtk::TextView>() || f.is::<gtk::Label>()) {
+                GtkWindowExt::set_focus(&w, None::<&gtk::Widget>);
+            }
+        });
     }
     pub fn pop(&self) {
         self.0.nav.pop();

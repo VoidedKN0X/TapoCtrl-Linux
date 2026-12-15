@@ -18,14 +18,28 @@ pub const APP_ID: &str = "com.vknxworks.TapoCtrl";
 /// The app id in use: TAPOCTRL_TEST=1 gives a test instance its own (com.vknxworks.TapoCtrl.Test), so it
 /// never talks to a running TapoCtrl and keeps its own keyring items.
 pub fn app_id() -> &'static str {
-    if std::env::var_os("TAPOCTRL_TEST").is_some_and(|v| v == "1") { "com.vknxworks.TapoCtrl.Test" } else { APP_ID }
+    if crate::test_env_os("TAPOCTRL_TEST").is_some_and(|v| v == "1") { "com.vknxworks.TapoCtrl.Test" } else { APP_ID }
 }
 
 /// Debug output with TAPOCTRL_DEBUG set (never anything secret).
 pub fn debug(msg: &str) {
-    if std::env::var_os("TAPOCTRL_DEBUG").is_some() {
+    if crate::test_env_os("TAPOCTRL_DEBUG").is_some() {
         eprintln!("tapoctrl: {msg}");
     }
+}
+
+
+/// Test runs only (the `testhooks` feature, and unit tests): an environment hook. Release builds
+/// never read these (and don't contain their names).
+#[allow(dead_code)]
+pub fn test_env(name: &str) -> Result<String, std::env::VarError> {
+    if cfg!(any(test, feature = "testhooks")) { std::env::var(name) } else { Err(std::env::VarError::NotPresent) }
+}
+
+/// [test_env] for `var_os`.
+#[allow(dead_code)]
+pub fn test_env_os(name: &str) -> Option<std::ffi::OsString> {
+    if cfg!(any(test, feature = "testhooks")) { std::env::var_os(name) } else { None }
 }
 
 fn main() -> gtk::glib::ExitCode {
@@ -34,6 +48,15 @@ fn main() -> gtk::glib::ExitCode {
     let app = adw::Application::builder().application_id(app_id()).build();
     app.connect_startup(|app| {
         let p = data::prefs::load();
+        // A selectable text (an error to copy) isn't selected whole just because it got the focus.
+        if let Some(st) = gtk::Settings::default() {
+            st.set_gtk_label_select_on_focus(false);
+        }
+        // Test hook: CTRL_FONT_SCALE=1.25 scales every text like the phone's text size setting.
+        #[cfg(feature = "testhooks")]
+        if let (Some(s), Some(st)) = (crate::test_env("CTRL_FONT_SCALE").ok().and_then(|v| v.parse::<f64>().ok()), gtk::Settings::default()) {
+            st.set_gtk_xft_dpi((96.0 * 1024.0 * s) as i32);
+        }
         theme::init("/com/vknxworks/TapoCtrl", p.theme_key(), p.wallpaper_colour, p.reduce_transparency);
         if let Some(display) = gtk::gdk::Display::default() {
             gtk::IconTheme::for_display(&display).add_resource_path("/com/vknxworks/TapoCtrl/icons");
