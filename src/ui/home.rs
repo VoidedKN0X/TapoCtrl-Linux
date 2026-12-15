@@ -458,5 +458,19 @@ pub fn page(win: &Window) -> adw::NavigationPage {
             }
         });
     }
+    // TAPOCTRL_TEST_SOAK=<secs> (test builds): every few seconds the next tab or screen, for long runs.
+    #[cfg(feature = "testhooks")]
+    {
+        let steps = ["device/0", "device/1", "energy/0", "info/0", "firmware/0", "device/2", "camera/7", "you", "settings", "add", "account", "device/3", "device/4", "device/5", "energy/1", "device/6"]
+            .into_iter()
+            .map(|t| {
+                let w = win.clone();
+                (t, std::rc::Rc::new(move || crate::ui::open_target(&w, t)) as std::rc::Rc<dyn Fn()>)
+            })
+            .collect();
+        crate::ui::soak::start(win.widget(), "TAPOCTRL_TEST_SOAK", "TAPOCTRL_TEST_FONT", steps);
+        // TAPOCTRL_TEST_FRAMES=12: after 12 s, scrolls the longest visible list for 4 s and prints the frame times.
+        crate::ui::frametest::schedule(win.widget(), "TAPOCTRL_TEST_FRAMES");
+    }
     adw::NavigationPage::builder().title("TapoCtrl").tag("home").child(&tv).build()
 }

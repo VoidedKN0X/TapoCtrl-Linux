@@ -389,7 +389,8 @@ pub fn open_url(win: &Window, url: &str) {
 
 /// "TapoCtrl": the wordmark at the top left of Home (CtrlWordmark), small and muted.
 pub fn wordmark() -> gtk::Label {
-    gtk::Label::builder().label("TapoCtrl").css_classes(["ctrl-wordmark-text"]).build()
+    // Gives way to the buttons when the text is large (Android: weight(1f)), never wider than the bar.
+    gtk::Label::builder().label("TapoCtrl").css_classes(["ctrl-wordmark-text"]).ellipsize(gtk::pango::EllipsizeMode::End).build()
 }
 
 /// Mono status word with the 8 px square dot after it ("PRINTING ■"). `class`: a colour class.

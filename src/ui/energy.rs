@@ -202,8 +202,15 @@ pub fn open(win: &Window, id: &str) {
     let selected: Rc<Cell<Option<usize>>> = Rc::new(Cell::new(None));
     // Shows what's loaded (or the error), with the stats and the chart.
     let show: Rc<dyn Fn(Option<Result<(), String>>)> = {
-        let (content, series, selected, export) = (content.clone(), series.clone(), selected.clone(), export.clone());
         let self_ref: Rc<RefCell<Option<Rc<dyn Fn(Option<Result<(), String>>)>>>> = Rc::new(RefCell::new(None));
+        // It holds itself: let go once the screen is closed (release.rs).
+        {
+            let c = self_ref.clone();
+            crate::ui::release::on_close(&content, move || {
+                c.take();
+            });
+        }
+        let (content, series, selected, export) = (content.clone(), series.clone(), selected.clone(), export.clone());
         let sr = self_ref.clone();
         let f: Rc<dyn Fn(Option<Result<(), String>>)> = Rc::new(move |state| {
             widgets::clear_box(&content);
@@ -224,7 +231,7 @@ pub fn open(win: &Window, id: &str) {
                     content.append(&w);
                     let again = gtk::Button::builder().label(t("Try again")).css_classes(["flat", "accent-text"]).halign(gtk::Align::Start).build();
                     again.connect_clicked(|_| {
-                        if let Some(r) = RETRY.with(|r| r.borrow().clone()) {
+                        if let Some(r) = RETRY.with(|r| r.borrow().as_ref().and_then(|w| w.upgrade())) {
                             r();
                         }
                     });
@@ -246,7 +253,7 @@ pub fn open(win: &Window, id: &str) {
                     } else {
                         let sr2 = sr.clone();
                         content.append(&chart(&s, selected.clone(), Rc::new(move || {
-                            if let Some(f) = sr2.borrow().clone() {
+                            if let Some(f) = { let v = sr2.borrow().clone(); v } {
                                 f(Some(Ok(())));
                             }
                         })));
@@ -285,7 +292,7 @@ pub fn open(win: &Window, id: &str) {
     // "Try again" in the error view runs the same load.
     {
         let l2 = load.clone();
-        RETRY.with(|r| r.replace(Some(l2)));
+        RETRY.with(|r| r.replace(Some(crate::ui::release::tie(&content, l2))));
     }
     // The range chips.
     {
@@ -310,5 +317,5 @@ pub fn open(win: &Window, id: &str) {
 }
 
 thread_local! {
-    static RETRY: RefCell<Option<Rc<dyn Fn()>>> = const { RefCell::new(None) };
+    static RETRY: RefCell<Option<std::rc::Weak<dyn Fn()>>> = const { RefCell::new(None) };
 }

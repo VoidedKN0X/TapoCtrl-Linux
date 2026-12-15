@@ -74,6 +74,5 @@ pub fn open(win: &Window) {
     foot.append(&center(&f("TapoCtrl {a0} · VKNXWorks", &[("a0", &env!("CARGO_PKG_VERSION"))]), &["mono", "dim-label", "caption"]));
     body.append(&foot);
     let (page, _) = widgets::page(t("Profile"), &widgets::scroll(&body));
-    page.set_tag(Some("you"));
     win.push(&page);
 }

@@ -52,11 +52,9 @@ fn main() -> gtk::glib::ExitCode {
         if let Some(st) = gtk::Settings::default() {
             st.set_gtk_label_select_on_focus(false);
         }
-        // Test hook: CTRL_FONT_SCALE=1.25 scales every text like the phone's text size setting.
+        // Test hook: TAPOCTRL_TEST_FONT / CTRL_FONT_SCALE=1.25 scales every text like the phone's text size setting.
         #[cfg(feature = "testhooks")]
-        if let (Some(s), Some(st)) = (crate::test_env("CTRL_FONT_SCALE").ok().and_then(|v| v.parse::<f64>().ok()), gtk::Settings::default()) {
-            st.set_gtk_xft_dpi((96.0 * 1024.0 * s) as i32);
-        }
+        ui::soak::font("TAPOCTRL_TEST_FONT");
         theme::init("/com/vknxworks/TapoCtrl", p.theme_key(), p.wallpaper_colour, p.reduce_transparency);
         if let Some(display) = gtk::gdk::Display::default() {
             gtk::IconTheme::for_display(&display).add_resource_path("/com/vknxworks/TapoCtrl/icons");

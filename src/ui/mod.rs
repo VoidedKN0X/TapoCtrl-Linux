@@ -14,6 +14,11 @@ pub mod home;
 pub mod info;
 pub mod lock;
 pub mod settings;
+#[cfg(feature = "testhooks")]
+pub mod frametest;
+pub mod release;
+#[cfg(feature = "testhooks")]
+pub mod soak;
 pub mod util;
 pub mod widgets;
 pub mod window;
