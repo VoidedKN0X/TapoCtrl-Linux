@@ -53,7 +53,9 @@ headerbar.ctrl-backbar > windowhandle > box > box.start > button.square-button {
 .status-dot.error { background: var(--error-color); }
 .status-dot.warning { background: var(--ctrl-warning); }
 /* CtrlType.Status: mono 11, medium. */
-.status-text { font-family: monospace; font-size: 8.25pt; font-weight: 500; letter-spacing: 1.1px; }
+/* A whole number of pixels between letters: with 1.1px the label measured a few pixels narrower than
+   its text needed, and "CONNECTING" lost its last letters in a tile with room to spare. */
+.status-text { font-family: monospace; font-size: 8.25pt; font-weight: 500; letter-spacing: 1px; }
 .status-text.muted { color: var(--ctrl-stopped); }
 .accent-text { color: var(--ctrl-accent-text); }
 .error-text { color: var(--error-color); }

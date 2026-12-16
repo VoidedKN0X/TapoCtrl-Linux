@@ -99,7 +99,11 @@ fn camera_mark(s: Option<&DeviceState>) -> gtk::Image {
 }
 
 fn tile(win: &Window, d: &SavedDevice, s: Option<&DeviceState>, compact: bool) -> gtk::Widget {
-    let (status, active) = status_text(s);
+    let (mut status, active) = status_text(s);
+    // For checking on a device: TAPOCTRL_TILE_STATUS=<text> shows that state on every tile.
+    if let Ok(v) = crate::test_env("TAPOCTRL_TILE_STATUS") {
+        status = v;
+    }
     let can_toggle = s.is_some_and(|s| s.error.is_none() && s.info.as_ref().and_then(|i| i.on).is_some());
     let on = s.and_then(|s| s.info.as_ref()).and_then(|i| i.on);
     let icon = gtk::Image::from_icon_name(kind_icon(d.kind(s)));

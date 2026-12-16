@@ -397,12 +397,12 @@ pub fn wordmark() -> gtk::Label {
 pub fn status_tag(text: &str, class: &str) -> gtk::Box {
     let b = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     b.set_valign(gtk::Align::Center);
-    // Long states in other languages shorten instead of widening the tile grid past the screen.
-    let l = gtk::Label::builder().label(text.to_uppercase()).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["status-text"]).build();
-    // Short states ("ON") always show whole; only long ones shorten.
-    if text.chars().count() <= 9 {
-        l.set_ellipsize(gtk::pango::EllipsizeMode::None);
-    }
+    // A state that fits shows whole on one line; a long one ("Check certificate", and longer in
+    // other languages) takes a second line instead of being cut off or widening the tile grid
+    // past the screen. Only what doesn't fit in two lines shortens. (NaturalWrapMode::None: the
+    // label asks for its whole text's width and wraps only when the tile is narrower; by default
+    // a wrapping label asks for a narrower "nicely shaped" width and cut words that would fit.)
+    let l = gtk::Label::builder().label(text.to_uppercase()).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::Word).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).natural_wrap_mode(gtk::NaturalWrapMode::None).css_classes(["status-text"]).build();
     let d = gtk::Box::builder().css_classes(["status-dot"]).valign(gtk::Align::Center).build();
     if !class.is_empty() {
         l.add_css_class(class);
