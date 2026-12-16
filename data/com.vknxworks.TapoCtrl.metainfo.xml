@@ -22,6 +22,24 @@
     </ul>
   </description>
   <launchable type="desktop-id">com.vknxworks.TapoCtrl.desktop</launchable>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Your Tapo devices</caption>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/TapoCtrl-Linux/main/data/screenshots/1-devices.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>A colour bulb</caption>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/TapoCtrl-Linux/main/data/screenshots/2-bulb.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>A plug with energy monitoring</caption>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/TapoCtrl-Linux/main/data/screenshots/3-plug.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Energy use</caption>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/TapoCtrl-Linux/main/data/screenshots/4-energy.png</image>
+    </screenshot>
+  </screenshots>
   <url type="homepage">https://github.com/VoidedKN0X/TapoCtrl-Linux</url>
   <url type="bugtracker">https://github.com/VoidedKN0X/TapoCtrl-Linux/issues</url>
   <url type="vcs-browser">https://github.com/VoidedKN0X/TapoCtrl-Linux</url>

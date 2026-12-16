@@ -9,6 +9,10 @@ the Android app (KLAP, the older securePassthrough, and HTTPS logins for cameras
 look. No Android runtime, no emulation, no web view. TapoCtrl talks only to your own devices on your
 network, never to TP-Link or any other server, and has no telemetry.
 
+## Screenshots
+
+<p><img src="data/screenshots/1-devices.png" width="200" alt="Your Tapo devices"> <img src="data/screenshots/2-bulb.png" width="200" alt="A colour bulb"> <img src="data/screenshots/3-plug.png" width="200" alt="A plug with energy monitoring"></p>
+
 ## Install on your phone (postmarketOS / Alpine, aarch64)
 
 **With apk (recommended).** Add the [Ctrl apk repository](https://github.com/VoidedKN0X/ctrl-apk) to the phone once (three commands, in its README), then:
