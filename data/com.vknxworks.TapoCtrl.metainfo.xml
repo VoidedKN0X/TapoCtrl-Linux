@@ -60,6 +60,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.6" date="2026-12-18">
+      <description>
+        <p>The app lock is harder to get around: it stays on when its settings file is removed, the wait after wrong PINs survives a restart, the app locks when the phone's screen locks, and Forgot PIN asks for the phone's password first. Messages appear above the tab bar.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/TapoCtrl-Linux/releases/tag/v1.0.6</url>
+    </release>
     <release version="1.0.5" date="2026-12-16">
       <description>
         <p>Final review on a real phone: layout and text fixes (labels no longer cut off, in all four languages), lower idle CPU use where found, and screenshots for GNOME Software. Details in the commits.</p>
