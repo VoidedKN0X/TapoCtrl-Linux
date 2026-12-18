@@ -43,10 +43,26 @@ pub fn test_env_os(name: &str) -> Option<std::ffi::OsString> {
 }
 
 fn main() -> gtk::glib::ExitCode {
+    data::guard::harden_process();
     let _ = rt::rt();
+    // The app lock's state in the keyring and in the app's files are brought in line, off the start
+    // path (it asks the keyring). A lock that was taken off by deleting a file comes back on.
+    std::thread::spawn(|| {
+        if data::lock::reconcile() {
+            gtk::glib::MainContext::default().invoke(|| {
+                ui::lock::on_foreground();
+            });
+        }
+    });
     gio::resources_register_include!("tapoctrl.gresource").expect("bundled resources");
     let app = adw::Application::builder().application_id(app_id()).build();
     app.connect_startup(|app| {
+        // The phone locks its screen or goes to sleep: TapoCtrl locks with it.
+        data::guard::on_screen_lock(|| {
+            if data::lock::enabled() && data::lock::is_open() {
+                ui::lock::lock_now();
+            }
+        });
         let p = data::prefs::load();
         // A selectable text (an error to copy) isn't selected whole just because it got the focus.
         if let Some(st) = gtk::Settings::default() {

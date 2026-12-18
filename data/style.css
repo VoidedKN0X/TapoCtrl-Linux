@@ -107,6 +107,7 @@ progressbar.ctrl-progress.idle progress { background: var(--ctrl-stopped); }
 /* Main buttons (CtrlButton): strong tone, fully round, 56 tall. */
 .cta { min-height: 56px; border-radius: 999px; font-weight: 600; background: var(--ctrl-strong); color: var(--ctrl-on-strong); }
 .cta:disabled { background: var(--ctrl-raised); color: var(--ctrl-stopped); }
+.hero .cta { padding: 0 22px; }
 /* PowerButton: the control shape, the accent while on, raised with a thin edge while off. */
 .power-button { min-width: 0; min-height: 0; padding: 0; border-radius: 14px; background: var(--ctrl-raised); border: 1px solid var(--ctrl-border); color: var(--window-fg-color); -gtk-icon-size: 24px; }
 .power-button.on { background: var(--accent-bg-color); border-color: var(--accent-bg-color); color: var(--accent-fg-color); }

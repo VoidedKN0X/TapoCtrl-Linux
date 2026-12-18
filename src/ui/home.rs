@@ -156,20 +156,23 @@ fn tile(win: &Window, d: &SavedDevice, s: Option<&DeviceState>, compact: bool) -
     c
 }
 
-/// "Enter your Tapo account": the accent card that opens the account page.
+/// "Enter your Tapo account" (AccountPrompt): the label, what to do and why, and the button that
+/// opens the account page. The button is its one control; the text alone read like a heading.
 fn account_prompt(win: &Window) -> gtk::Widget {
-    let b = gtk::Box::new(gtk::Orientation::Vertical, 6);
+    let b = gtk::Box::new(gtk::Orientation::Vertical, 14);
     b.add_css_class("hero");
+    b.set_margin_start(20);
+    b.set_margin_end(20);
+    b.set_margin_top(4);
+    b.set_margin_bottom(4);
     b.append(&gtk::Label::builder().label(t("Tapo account")).xalign(0.0).css_classes(["hero-label"]).build());
-    b.set_spacing(14);
-    let text = gtk::Box::new(gtk::Orientation::Vertical, 2);
-    text.append(&gtk::Label::builder().label(t("Enter your Tapo account")).xalign(0.0).wrap(true).css_classes(["hero-title"]).build());
-    text.append(&gtk::Label::builder().label(t("Your devices only answer to the account they were set up with. Enter it once; it stays on this phone.")).xalign(0.0).wrap(true).build());
-    b.append(&text);
-    let btn = gtk::Button::builder().child(&b).css_classes(["card-button", "hero-button"]).margin_start(20).margin_end(20).margin_top(4).margin_bottom(4).build();
+    b.append(&gtk::Label::builder().label(t("Enter your Tapo account")).xalign(0.0).wrap(true).css_classes(["hero-title"]).build());
+    b.append(&gtk::Label::builder().label(t("Your devices only answer to the account they were set up with. Enter it once; it stays on this phone.")).xalign(0.0).wrap(true).build());
     let w = win.clone();
-    btn.connect_clicked(move |_| crate::ui::account::open(&w));
-    btn.upcast()
+    let go = widgets::cta(t("Enter account"), Some("dialog-password-symbolic"), move |_| crate::ui::account::open(&w));
+    go.set_halign(gtk::Align::Start);
+    b.append(&go);
+    b.upcast()
 }
 
 /// PulseRingHero: how many devices are on inside a glowing ring lit for their share of all devices,
