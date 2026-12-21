@@ -1,6 +1,6 @@
 # TapoCtrl for Linux phones
 
-[![Tests](https://github.com/VoidedKN0X/TapoCtrl-Linux/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/VoidedKN0X/TapoCtrl-Linux/actions/workflows/ci.yml)
+[![Tests](https://github.com/VoidedKN0X/TapoCtrl-Linux/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/VoidedKN0X/TapoCtrl-Linux/actions/workflows/ci.yml) [![Latest release](https://img.shields.io/github/v/release/VoidedKN0X/TapoCtrl-Linux?label=release)](https://github.com/VoidedKN0X/TapoCtrl-Linux/releases/latest) [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
 A native GTK4/libadwaita version of [TapoCtrl](https://github.com/VoidedKN0X/TapoCtrl): control your
 TP-Link Tapo plugs, bulbs and cameras on your home network, without the Tapo app and without TP-Link's
@@ -12,33 +12,6 @@ network, never to TP-Link or any other server, and has no telemetry.
 ## Screenshots
 
 <p><img src="data/screenshots/1-devices.png" width="200" alt="Your Tapo devices"> <img src="data/screenshots/2-bulb.png" width="200" alt="A colour bulb"> <img src="data/screenshots/3-plug.png" width="200" alt="A plug with energy monitoring"></p>
-
-## Install on your phone (postmarketOS / Alpine, aarch64)
-
-**With apk (recommended).** Add the [Ctrl apk repository](https://github.com/VoidedKN0X/ctrl-apk) to the phone once (three commands, in its README), then:
-
-```sh
-sudo apk add tapoctrl
-```
-
-It installs in `/usr` with everything it needs, and updates with the rest of the system (`sudo apk upgrade`, or GNOME Software's updates).
-
-**Or by hand, from a release:**
-
-Download `TapoCtrl-Linux-<version>-aarch64-alpine.tar.gz` from the
-[latest release](https://github.com/VoidedKN0X/TapoCtrl-Linux/releases/latest), then on the phone:
-
-```sh
-sudo apk add gtk4.0 libadwaita gnome-keyring libssl3
-tar xzf TapoCtrl-Linux-*-aarch64-alpine.tar.gz && cd TapoCtrl-Linux-*-aarch64-alpine
-sh install.sh
-```
-
-Open TapoCtrl, tap the card at the top and enter the email and password of the Tapo account your
-devices were set up with (they're turned into hashes on the phone right away). Then tap **+** and
-**Scan network**, and **Add** next to each device, or type a device's address. For a camera, TapoCtrl
-first shows the fingerprint of the camera's certificate; tap **Trust and add** only on your own
-network. Fingerprint unlock needs `fprintd`.
 
 ## Features
 
@@ -96,6 +69,33 @@ Everything TapoCtrl for Android does, on a Linux phone:
 - English, Dutch, French and German following the phone's language.
 - **A hidden easter egg**: switch the same device on and off five times within four seconds.
 
+## Install on your phone (postmarketOS / Alpine, aarch64)
+
+**With apk (recommended).** Add the [Ctrl apk repository](https://github.com/VoidedKN0X/ctrl-apk) to the phone once (three commands, in its README), then:
+
+```sh
+sudo apk add tapoctrl
+```
+
+It installs in `/usr` with everything it needs, and updates with the rest of the system (`sudo apk upgrade`, or GNOME Software's updates).
+
+**Or by hand, from a release:**
+
+Download `TapoCtrl-Linux-<version>-aarch64-alpine.tar.gz` from the
+[latest release](https://github.com/VoidedKN0X/TapoCtrl-Linux/releases/latest), then on the phone:
+
+```sh
+sudo apk add gtk4.0 libadwaita gnome-keyring libssl3
+tar xzf TapoCtrl-Linux-*-aarch64-alpine.tar.gz && cd TapoCtrl-Linux-*-aarch64-alpine
+sh install.sh
+```
+
+Open TapoCtrl, tap the card at the top and enter the email and password of the Tapo account your
+devices were set up with (they're turned into hashes on the phone right away). Then tap **+** and
+**Scan network**, and **Add** next to each device, or type a device's address. For a camera, TapoCtrl
+first shows the fingerprint of the camera's certificate; tap **Trust and add** only on your own
+network. Fingerprint unlock needs `fprintd`.
+
 ## Built by GitHub
 
 **Built by GitHub, not on a personal computer.** Releases are built by [GitHub Actions](.github/workflows/ci.yml)
@@ -106,6 +106,32 @@ builds has no secrets and the job that publishes runs none of the app's code.
 the release notes, and check where it was built with the [GitHub CLI](https://cli.github.com/):
 `gh attestation verify TapoCtrl-Linux-<version>-aarch64-alpine.tar.gz -R VoidedKN0X/TapoCtrl-Linux --signer-workflow VoidedKN0X/ctrl-apk/.github/workflows/app-release.yml`
 (the release workflow is shared by all Ctrl apps and lives in the Ctrl apk repository).
+
+## Privacy
+
+TapoCtrl has no server of its own and no analytics. It only talks to the servers and services you set up or that the app is for, and sends your data, sign-ins and keys nowhere else.
+
+## Security
+
+Found a security problem? Please don't open a public issue: [report it privately](https://github.com/VoidedKN0X/TapoCtrl-Linux/security/advisories/new). [SECURITY.md](SECURITY.md) says what counts, which versions get fixes and how releases are built and protected.
+
+## Not possible on Phosh
+
+**Hide in screenshots** and **Hide in recent apps** (apps can't hide themselves
+from screenshots or the app switcher there; the switches are kept for exported settings files),
+hiding other apps' floating windows over the PIN and account screens, confirming "Forgot PIN?" with
+the phone's screen lock (TapoCtrl asks for a fingerprint through fprintd instead when one is enrolled),
+the Android per-app language setting (TapoCtrl follows the session's language), and the Android
+Keystore/StrongBox (keys live in the keyring instead). The CSV and settings files are saved through
+the file chooser instead of Android's document picker. **Colour from wallpaper**: Phosh offers apps no wallpaper
+colours (Material You), so TapoCtrl works its tones out from the accent colour chosen in the phone's
+settings (libadwaita's system accent) the same way Android does from its own colour. **The app icon** is
+the Android one on its dark tile: a desktop icon can't switch between the light and dark tile with the
+theme, and Phosh has no themed (monochrome) icons.
+
+## Development
+
+Building from source and testing: [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## The Ctrl series
 
@@ -170,21 +196,3 @@ Native apps for self-hosted services and everyday tools, all with the same desig
 
 GPL-3.0-only, like TapoCtrl. Tapo is a trademark of TP-Link; TapoCtrl isn't made by or
 affiliated with TP-Link.
-
-## Not possible on Phosh
-
-**Hide in screenshots** and **Hide in recent apps** (apps can't hide themselves
-from screenshots or the app switcher there; the switches are kept for exported settings files),
-hiding other apps' floating windows over the PIN and account screens, confirming "Forgot PIN?" with
-the phone's screen lock (TapoCtrl asks for a fingerprint through fprintd instead when one is enrolled),
-the Android per-app language setting (TapoCtrl follows the session's language), and the Android
-Keystore/StrongBox (keys live in the keyring instead). The CSV and settings files are saved through
-the file chooser instead of Android's document picker. **Colour from wallpaper**: Phosh offers apps no wallpaper
-colours (Material You), so TapoCtrl works its tones out from the accent colour chosen in the phone's
-settings (libadwaita's system accent) the same way Android does from its own colour. **The app icon** is
-the Android one on its dark tile: a desktop icon can't switch between the light and dark tile with the
-theme, and Phosh has no themed (monochrome) icons.
-
-## Development
-
-Building from source and testing: [DEVELOPMENT.md](DEVELOPMENT.md).

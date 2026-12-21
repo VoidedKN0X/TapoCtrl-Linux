@@ -1,0 +1,33 @@
+# Changelog
+
+What changed in each release of TapoCtrl for Linux, newest first. Every release on the [Releases page](https://github.com/VoidedKN0X/TapoCtrl-Linux/releases) has the same notes, with the download and its SHA-256.
+
+This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.TapoCtrl.metainfo.xml`), which is what GNOME Software shows.
+
+## v1.0.6 (2026-12-18)
+
+The app lock is harder to get around: it stays on when its settings file is removed, the wait after wrong PINs survives a restart, the app locks when the phone's screen locks, and Forgot PIN asks for the phone's password first. Messages appear above the tab bar.
+
+## v1.0.5 (2026-12-16)
+
+Final review on a real phone: layout and text fixes (labels no longer cut off, in all four languages), lower idle CPU use where found, and screenshots for GNOME Software. Details in the commits.
+
+## v1.0.4 (2026-12-15)
+
+Full review: memory leaks fixed, lower idle battery use, smoother scrolling with the Android blur, text grows with the system text size, no keyboard popping up on page open, a "Run in the background" switch where the app can run in the background, translations and dates in your language, and many smaller look and stability fixes.
+
+## v1.0.3 (2026-12-14)
+
+Screens line up with the Android app: content and top bars 20 px from both edges, no doubled top bar padding.
+
+## v1.0.2 (2026-12-14)
+
+The Ctrl Tonal look of the Android app: colours from one tone (colour from the system accent by default), floating tab bar, Home ring with sweep and glow, new cards and top bars, the current disco easter egg, new app icon, system fonts. Device status words are no longer cut off.
+
+## v1.0.1 (2026-12-14)
+
+Device grid, profile and energy chart fit the screen in French and Dutch; Source code and Report a bug link to this repo.
+
+## v1.0.0 (2026-12-14)
+
+First release.
