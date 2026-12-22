@@ -58,7 +58,9 @@ Everything TapoCtrl for Android does, on a Linux phone:
 - **Settings file:** export the settings and device list and import them on another phone, in the
   Android app's file format (never your Tapo account, and never a camera certificate).
 - **App lock** with its own PIN (PBKDF2 with a key in the keyring, growing waits after wrong PINs) and
-  optional fingerprint unlock through fprintd; the device list is encrypted at rest.
+  optional fingerprint unlock through fprintd; the device list is encrypted at rest, and with the lock
+  on the saved Tapo account values are encrypted a second time with the lock's key, so they can't be
+  read while TapoCtrl is locked.
 - **Ctrl Tonal look**, as in TapoCtrl 0.14 for Android: every screen built from deep tones of one colour
   family (soft light ones in light mode), cards and settings lists as solid rounded blocks one tone above
   the background with icons in small tiles, how many devices are on in a glowing ring on Home, and the

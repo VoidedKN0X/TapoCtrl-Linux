@@ -3,6 +3,8 @@
 //!
 //! - A random 256-bit **vault key** is only in memory while the app is unlocked and is wiped when it
 //!   locks; the PIN or a fingerprint opens it again.
+//!   The Tapo account's saved values ([crate::data::account]) are encrypted with it on top of the
+//!   keyring's key, so they can't be read while TapoCtrl is locked, by this app or another program.
 //! - The vault key is stored twice, encrypted:
 //!   - with a key made from your **PIN**: PBKDF2-HMAC-SHA256 (600 000 rounds) and then an HMAC with a
 //!     pepper kept in the keyring (not in the app's files), so a copy of the files isn't enough to guess it;
@@ -332,6 +334,16 @@ pub fn unlock_with_biometric() -> bool {
         *v = Some(k);
     }
     true
+}
+
+/// Runs `f` with the vault key; None while the app is locked (or the lock is off).
+pub fn with_key<T>(f: impl FnOnce(&[u8; 32]) -> T) -> Option<T> {
+    let k = VAULT_KEY.lock().ok().and_then(|k| *k);
+    k.map(|mut k| {
+        let r = f(&k);
+        guard::wipe(&mut k);
+        r
+    })
 }
 
 /// Wipes the vault key from memory: the app is locked.

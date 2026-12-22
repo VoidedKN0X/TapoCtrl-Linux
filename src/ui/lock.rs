@@ -92,7 +92,11 @@ pub fn open_after_unlock(target: &str) {
 fn unlocked(win: &Window) {
     SHOWN.with(|s| s.set(false));
     win.nav().pop_to_tag("home");
-    crate::rt::spawn_local(devices::refresh_all());
+    crate::rt::spawn_local(async {
+        // An account file from before the lock sealed it is sealed now (the vault key is there).
+        let _ = rt::run(async { tokio::task::spawn_blocking(|| account::rewrap(true)).await.unwrap_or(false) }).await;
+        devices::refresh_all().await;
+    });
     for t in PENDING.with(|p| p.take()) {
         crate::ui::open_target(win, &t);
     }
@@ -498,6 +502,11 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
                         p.show_dots(0);
                         p.confirm.set_visible(false);
                         if req == Request::Disable {
+                            // The account goes back to the keyring's key alone while the vault key is still there.
+                            if !rt::run(async { tokio::task::spawn_blocking(|| account::rewrap(false)).await.unwrap_or(false) }).await {
+                                wrong(t("Couldn't save the PIN. Try again."));
+                                return;
+                            }
                             lock::disable();
                             win.pop();
                             done();
@@ -530,7 +539,18 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
                     let (busy, win, done, wrong) = (busy.clone(), win.clone(), done.clone(), wrong.clone());
                     rt::spawn_local(async move {
                         let ok = rt::run(async move {
-                            tokio::task::spawn_blocking(move || if req == Request::Enable { lock::set_up(&pin) } else { lock::change_pin(&pin) }).await.unwrap_or(false)
+                            tokio::task::spawn_blocking(move || {
+                                if req != Request::Enable {
+                                    return lock::change_pin(&pin);
+                                }
+                                // The account is sealed with the new lock's key; if that can't be done, no lock.
+                                lock::set_up(&pin) && (account::rewrap(true) || {
+                                    lock::disable();
+                                    false
+                                })
+                            })
+                            .await
+                            .unwrap_or(false)
                         })
                         .await;
                         busy.set(false);

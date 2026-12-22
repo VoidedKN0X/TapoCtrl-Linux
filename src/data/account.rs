@@ -8,6 +8,8 @@
 //!
 //! The email is never stored. Everything is encrypted (AES-256-GCM) with a key kept in the keyring, in
 //! ~/.local/share/tapoctrl/account.bin; the decrypted values are dropped from memory when the app locks.
+//! With the app lock on, the file is encrypted a second time with the lock's vault key (file version 3),
+//! which only exists in memory while TapoCtrl is unlocked: locked, the account can't be read at all.
 
 use std::sync::Mutex;
 
@@ -16,6 +18,8 @@ use crate::tapo::crypto::{self, AuthHash, CameraSecret, KlapVersion, LegacySecre
 use crate::tapo::passthrough::AccountParts;
 
 const VERSION: u8 = 2;
+/// [VERSION]'s content, sealed once more with the app lock's vault key.
+const VERSION_LOCKED: u8 = 3;
 
 #[derive(Clone)]
 struct Stored {
@@ -53,9 +57,15 @@ pub fn save(email: &str, password: &str, keep_password: bool) -> bool {
     plain.extend((pw.len() as u16).to_be_bytes());
     plain.extend(&pw);
     let Some(key) = keys::get(keys::ACCOUNT, true) else { return false };
-    let mut blob = vec![VERSION];
-    blob.extend(keys::seal(&key, &plain));
+    let inner = keys::seal(&key, &plain);
     plain.fill(0);
+    let blob = if crate::data::lock::enabled() {
+        // Locked (no vault key): nothing is saved rather than saved without the lock.
+        let Some(sealed) = crate::data::lock::with_key(|k| keys::seal(k, &inner)) else { return false };
+        [vec![VERSION_LOCKED], sealed].concat()
+    } else {
+        [vec![VERSION], inner].concat()
+    };
     if prefs::write_atomic(&path(), &blob).is_err() {
         return false;
     }
@@ -68,11 +78,9 @@ fn load() -> Option<Stored> {
         return Some(s);
     }
     let blob = std::fs::read(path()).ok()?;
-    if blob.len() < 1 + 12 + 16 + 48 || blob[0] != VERSION {
-        return None;
-    }
+    let inner = inner_of(&blob)?;
     let key = keys::get(keys::ACCOUNT, false)?;
-    let mut plain = keys::open(&key, &blob[1..])?;
+    let mut plain = keys::open(&key, &inner)?;
     if plain.len() < 48 + 16 + 32 + 20 + 20 + 2 {
         return None;
     }
@@ -93,6 +101,41 @@ fn load() -> Option<Stored> {
     let s = Stored { klap, camera, legacy: LegacySecret { email_sha1, password_sha1, password } };
     *CACHE.lock().unwrap() = Some(s.clone());
     Some(s)
+}
+
+/// The part of the file that is sealed with the keyring's key: the file itself (version 2), or what
+/// the vault key opens (version 3; None while the app is locked).
+fn inner_of(blob: &[u8]) -> Option<Vec<u8>> {
+    if blob.len() < 1 + 12 + 16 + 48 {
+        return None;
+    }
+    match blob[0] {
+        VERSION => Some(blob[1..].to_vec()),
+        VERSION_LOCKED => crate::data::lock::with_key(|k| keys::open(k, &blob[1..])).flatten(),
+        _ => None,
+    }
+}
+
+/// Stores the account for the lock's state: sealed once more with the vault key (`locked`: call right
+/// after the lock was turned on, or after unlocking, for a file from before), or without it (call just
+/// BEFORE the lock is turned off, while its key is still there). The new file is written beside the old
+/// one, read back and only then put in its place. False when that failed: the file is as it was.
+pub fn rewrap(locked: bool) -> bool {
+    let Ok(blob) = std::fs::read(path()) else { return true };
+    if blob.first() == Some(&(if locked { VERSION_LOCKED } else { VERSION })) {
+        return true;
+    }
+    let Some(inner) = inner_of(&blob) else { return false };
+    let new = if locked {
+        let Some(sealed) = crate::data::lock::with_key(|k| keys::seal(k, &inner)) else { return false };
+        [vec![VERSION_LOCKED], sealed].concat()
+    } else {
+        [vec![VERSION], inner.clone()].concat()
+    };
+    if inner_of(&new).as_deref() != Some(inner.as_slice()) {
+        return false;
+    }
+    prefs::write_atomic(&path(), &new).is_ok()
 }
 
 /// The saved KLAP hashes, v2 first; empty when none are saved or they can't be read.
