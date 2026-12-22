@@ -4,6 +4,10 @@ What changed in each release of TapoCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.TapoCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.7 (2026-12-22)
+
+With the app lock on, your saved Tapo account is now encrypted with the lock as well, so it cannot be read while TapoCtrl is locked (it was only protected by the keyring before). Nothing changes when you unlock: your devices are there as before. Long messages wrap instead of being cut off.
+
 ## v1.0.6 (2026-12-18)
 
 The app lock is harder to get around: it stays on when its settings file is removed, the wait after wrong PINs survives a restart, the app locks when the phone's screen locks, and Forgot PIN asks for the phone's password first. Messages appear above the tab bar.
