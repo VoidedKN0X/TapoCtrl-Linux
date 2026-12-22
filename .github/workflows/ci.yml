@@ -28,8 +28,8 @@ jobs:
     permissions:
       contents: read
     with:
-      # OpenSSL.
-      packages: openssl-dev
+      # OpenSSL, and GStreamer for the cameras' live picture.
+      packages: openssl-dev gstreamer-dev gst-plugins-base-dev
 
   release:
     needs: tests
@@ -43,5 +43,5 @@ jobs:
       # May only start the apk repository's publish workflow, after the release.
       CTRL_APK_DISPATCH: ${{ secrets.CTRL_APK_DISPATCH }}
     with:
-      # OpenSSL.
-      packages: openssl-dev
+      # OpenSSL, and GStreamer for the cameras' live picture.
+      packages: openssl-dev gstreamer-dev gst-plugins-base-dev

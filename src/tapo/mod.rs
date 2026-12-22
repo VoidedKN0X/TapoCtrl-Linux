@@ -10,6 +10,7 @@ pub mod klap;
 pub mod model;
 pub mod passthrough;
 pub mod scan_range;
+pub mod stream;
 
 use serde_json::{Value, json};
 

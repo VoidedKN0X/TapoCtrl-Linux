@@ -12,6 +12,7 @@ pub mod energy;
 pub mod firmware;
 pub mod home;
 pub mod info;
+pub mod live;
 pub mod lock;
 pub mod settings;
 #[cfg(feature = "testhooks")]
@@ -44,6 +45,7 @@ pub fn open_target(win: &Window, target: &str) {
         ("add", _) => add::open(win),
         ("account", _) => account::open(win),
         ("you", _) => you::open(win),
+        ("toast", _) => win.toast("A message that is long enough to wrap over two lines"),
         ("settings", _) => settings::open(win),
         ("app-lock", _) => lock::pin_request(win, lock::Request::Enable, || {}),
         ("egg", _) => egg::disco(),

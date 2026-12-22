@@ -138,3 +138,10 @@ row.mono-subtitle .subtitle { font-family: monospace; font-size: 9pt; }
 /* Home's top row (TabTitle): the wordmark on the left, the buttons and the profile picture on the right. */
 /* With the header bar's own 6 a side: the wordmark 20 in, the profile picture 20 from the right. */
 headerbar.home-bar { padding: 12px 14px 4px 14px; min-height: 48px; box-shadow: none; }
+
+/* The camera's live picture: a black 16:9 card with what is going on in the middle of it. */
+.live-frame { background: #000; border-radius: 28px; }
+.live-message { color: #fff; font-size: 10.5pt; }
+.live spinner, .live .live-message { color: #fff; }
+.live-retry { background: alpha(#fff, 0.16); color: #fff; min-height: 40px; padding: 0 18px; border-radius: 20px; font-weight: 600; }
+.live-quality { background: alpha(#000, 0.45); color: #fff; min-height: 30px; min-width: 44px; padding: 0 10px; border-radius: 15px; font-size: 9pt; font-weight: 700; }

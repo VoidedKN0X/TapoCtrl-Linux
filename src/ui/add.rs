@@ -94,10 +94,54 @@ fn confirm_certificate(s: &Rc<Screen>, ip: String, fingerprint: String, hint: Op
         rt::spawn_local(async move {
             let r = devices::add_camera(&ip, &fp, hint).await;
             s3.adding.set(false);
+            let added = match &r {
+                AddResult::Added(d) => Some(d.clone()),
+                _ => None,
+            };
             handle(&s3, r, &ip, from_scan);
+            if let Some(d) = added {
+                confirm_picture(&s3.win, &d);
+            }
         });
     });
     d.present(Some(s.win.widget()));
+}
+
+/// After a camera was added: its live picture, to see that it is the camera you meant, with
+/// "Keep it" and "Not this one, remove it". Closing the dialog keeps the camera.
+fn confirm_picture(win: &Window, d: &devices::SavedDevice) {
+    let live = crate::ui::live::Live::new(win, &d.ip);
+    live.root.set_margin_start(0);
+    live.root.set_margin_end(0);
+    live.root.set_size_request(260, 150);
+    if let Some(f) = live.root.child() {
+        f.set_size_request(260, 146);
+    }
+    let dlg = adw::AlertDialog::new(Some(t("Is this the right camera?")), Some(t("This is what the camera you added sees right now.")));
+    dlg.set_extra_child(Some(&live.root));
+    dlg.add_responses(&[("remove", t("Not this one, remove it")), ("keep", t("Keep it"))]);
+    dlg.set_response_appearance("remove", adw::ResponseAppearance::Destructive);
+    dlg.set_response_appearance("keep", adw::ResponseAppearance::Suggested);
+    dlg.set_default_response(Some("keep"));
+    dlg.set_close_response("keep");
+    let id = d.id.clone();
+    let (l2, id2) = (live.clone(), id.clone());
+    rt::spawn_local(async move {
+        devices::refresh(&id2).await;
+        let st = devices::state(&id2).unwrap_or_default();
+        // Not known (the camera didn't say): try anyway, the picture or its message tells.
+        l2.set_privacy(Some(st.camera.as_ref().and_then(|c| c.privacy).unwrap_or(false)));
+    });
+    let w = win.clone();
+    dlg.connect_response(None, move |_, r| {
+        // The picture stops with the dialog.
+        let _keep_alive_until_now = &live;
+        if r == "remove" {
+            devices::remove(&id);
+            w.toast(t("Camera removed"));
+        }
+    });
+    dlg.present(Some(win.widget()));
 }
 
 /// Scans `targets`: only reads (the discovery packet and the KLAP probe).

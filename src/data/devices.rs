@@ -273,6 +273,27 @@ pub fn start() {
 /// Testing hook: TAPOCTRL_SEED="ip|name;ip|name" adds those devices when the list is empty (with
 /// TAPOCTRL_TEST_LOOPBACK, for the simulated devices), so screens can be checked without typing.
 fn seed_for_testing() {
+    // TAPOCTRL_TEST_STREAM="N|file.ts[|password][|type3][|drop=PARTS][|builtin]": a stand-in for the stream
+    // port of the simulated camera 127.0.0.N (on 127.0.0.1:18800+N), playing the transport stream
+    // in the file as a camera would send it. Test runs only; never a real camera.
+    #[cfg(feature = "testhooks")]
+    if let Ok(v) = crate::test_env("TAPOCTRL_TEST_STREAM") {
+        let p: Vec<&str> = v.split('|').collect();
+        if let (Some(n), Some(file)) = (p.first().and_then(|n| n.parse::<u16>().ok()), p.get(1)) {
+            let cam = crate::tapo::stream::standin::Camera {
+                password: p.get(2).filter(|x| !x.is_empty() && !x.contains('=') && **x != "type3" && **x != "builtin").map(|x| x.to_string()).unwrap_or_else(|| "Example-Pass-1".into()),
+                type3: p.contains(&"type3"),
+                drop_after: p.iter().find_map(|x| x.strip_prefix("drop=")).and_then(|x| x.parse().ok()).unwrap_or(0),
+                builtin: p.contains(&"builtin"),
+                // About 900 kbit/s, as a camera sends it.
+                part_ms: 67,
+            };
+            match std::fs::read(file).map(|ts| crate::tapo::stream::standin::start(18800 + n, cam, ts)) {
+                Ok(Ok(port)) => eprintln!("TEST stream stand-in on 127.0.0.1:{port}"),
+                e => eprintln!("TEST stream stand-in failed: {e:?}"),
+            }
+        }
+    }
     // TAPOCTRL_SEED_ACCOUNT="email|password": a test account for the simulated devices, when none is saved.
     if let Some((e, p)) = crate::test_env("TAPOCTRL_SEED_ACCOUNT").ok().and_then(|v| v.split_once('|').map(|(a, b)| (a.to_string(), b.to_string()))) {
         if !account::saved() {

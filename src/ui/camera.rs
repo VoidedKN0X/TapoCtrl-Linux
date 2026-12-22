@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! One camera (CameraScreen.kt): privacy mode, pan and tilt with the camera's saved positions (on cameras
 //! that have them), its details and restart. Opening and refreshing only read; each command is sent from
-//! a tap and never sent twice. No live video, as on Android.
+//! a tap and never sent twice. The live picture ([crate::ui::live]) sits above them and plays only while
+//! this page is on screen.
 
 use std::rc::Rc;
 
@@ -115,13 +116,26 @@ fn content(win: &Window, id: &str, page: &adw::NavigationPage) -> gtk::Box {
 
 pub fn open(win: &Window, id: &str) {
     let holder = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    let sc = widgets::scroll(&holder);
+    let outer = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    let live = devices::device(id).map(|d| crate::ui::live::Live::new(win, &d.ip));
+    if let Some(l) = &live {
+        outer.append(&l.root);
+    }
+    outer.append(&holder);
+    let sc = widgets::scroll(&outer);
     let (page, header) = widgets::page("", &sc);
     let fill: Rc<dyn Fn()> = {
         let (win, holder, page, sc, idc) = (win.clone(), holder.clone(), page.clone(), sc.clone(), id.to_string());
         Rc::new(move || {
             if devices::device(&idc).is_none() {
                 return;
+            }
+            if let Some(l) = &live {
+                let st = devices::state(&idc).unwrap_or_default();
+                let privacy = st.camera.as_ref().and_then(|c| c.privacy);
+                // Nothing to show for a camera that doesn't answer at all.
+                l.root.set_visible(!(st.error.is_some() && privacy.is_none()));
+                l.set_privacy(if st.error.is_some() { None } else { privacy });
             }
             let pos = sc.vadjustment().value();
             widgets::clear_box(&holder);

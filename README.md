@@ -37,7 +37,16 @@ Everything TapoCtrl for Android does, on a Linux phone:
 - **Cameras** (C100, C200, C210 and others): privacy mode on or off, pan and tilt step by step and the
   positions saved on the camera, the camera's details and restart. All three camera logins of the
   Android app (TPAP/SPAKE2+, encrypt_type 3 and the older hashed login), over HTTPS trusting only the
-  camera's own certificate after you confirmed its fingerprint. No live video, as on Android.
+  camera's own certificate after you confirmed its fingerprint.
+- **Live picture** on a camera's page: from the camera's own stream port (8800, the one the Tapo app
+  uses), so it needs no separate "camera account" and nothing passes through a cloud. HD or SD, video
+  only (no sound). It plays only while the page is on screen and TapoCtrl is in front, and stops when
+  you leave, so the camera isn't kept streaming for nobody; with privacy mode on, nothing is connected.
+  After adding a camera, its picture is shown once with *Keep it* / *Not this one, remove it*. The
+  video is decrypted on the phone and fed straight into its player (GStreamer; the phone's hardware
+  decoder when it works, software otherwise): nothing is saved, and nothing is offered on any address. **Checked against a stand-in camera only** (H.264 and H.265 test pictures, both
+  password forms, a wrong password, a stream that drops): no real camera has been tested yet. Cameras
+  that ask for the password built into every camera are not supported on purpose.
 - **Older firmware:** plugs and bulbs without KLAP are reached with securePassthrough, picked by
   itself, but a device that has answered with KLAP is never switched to the older protocol.
 - **Power strips** (P300) with a switch per socket, **wall switches and dimmers** (S500, S500D), and
@@ -87,7 +96,7 @@ Download `TapoCtrl-Linux-<version>-aarch64-alpine.tar.gz` from the
 [latest release](https://github.com/VoidedKN0X/TapoCtrl-Linux/releases/latest), then on the phone:
 
 ```sh
-sudo apk add gtk4.0 libadwaita gnome-keyring libssl3
+sudo apk add gtk4.0 libadwaita gnome-keyring libssl3 gst-plugins-base gst-plugins-good gst-plugins-bad gst-libav gst-plugins-rs-gtk4
 tar xzf TapoCtrl-Linux-*-aarch64-alpine.tar.gz && cd TapoCtrl-Linux-*-aarch64-alpine
 sh install.sh
 ```

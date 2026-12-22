@@ -12,8 +12,8 @@ cp data/com.vknxworks.TapoCtrl.desktop data/com.vknxworks.TapoCtrl.metainfo.xml 
 cat > "$R/install.sh" <<'INST'
 #!/bin/sh
 # Installs TapoCtrl for the current user (no root). Run on the phone:  sh install.sh
-# Needs: gtk4.0 libadwaita gnome-keyring libssl3
-#   sudo apk add gtk4.0 libadwaita gnome-keyring libssl3
+# Needs: gtk4.0 libadwaita gnome-keyring libssl3 gst-plugins-base gst-plugins-good gst-plugins-bad gst-libav gst-plugins-rs-gtk4
+#   sudo apk add gtk4.0 libadwaita gnome-keyring libssl3 gst-plugins-base gst-plugins-good gst-plugins-bad gst-libav gst-plugins-rs-gtk4
 set -eu
 cd "$(dirname "$0")"
 mkdir -p ~/.local/bin ~/.local/share/applications ~/.local/share/icons/hicolor/256x256/apps
