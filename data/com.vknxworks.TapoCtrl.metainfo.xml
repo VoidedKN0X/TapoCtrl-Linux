@@ -60,6 +60,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.9" date="2026-12-23">
+      <description>
+        <p>"Forgot PIN?" erases your Tapo account and devices before the lock comes off, and finishes at the next start if it was interrupted. The energy tiles fit the screen in every language at large text, taps during a refresh are no longer lost, and the texts say correctly where the keys are kept on Linux.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/TapoCtrl-Linux/releases/tag/v1.0.9</url>
+    </release>
     <release version="1.0.8" date="2026-12-22">
       <description>
         <p>A camera's page now shows its live picture, straight from the camera on your network (no cloud and no separate camera account), in HD or SD. It plays only while you look at it and stops when you leave the page or switch apps; with privacy mode on nothing is connected. After adding a camera you see its picture once to confirm it is the right one. Checked with a stand-in camera only: please tell me how it does with yours. The app now also needs the phone's video plugins (installed automatically).</p>

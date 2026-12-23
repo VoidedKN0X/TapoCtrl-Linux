@@ -4,6 +4,10 @@ What changed in each release of TapoCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.TapoCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.9 (2026-12-23)
+
+"Forgot PIN?" erases your Tapo account and devices before the lock comes off, and finishes at the next start if it was interrupted. The energy tiles fit the screen in every language at large text, taps during a refresh are no longer lost, and the texts say correctly where the keys are kept on Linux.
+
 ## v1.0.8 (2026-12-22)
 
 A camera's page now shows its live picture, straight from the camera on your network (no cloud and no separate camera account), in HD or SD. It plays only while you look at it and stops when you leave the page or switch apps; with privacy mode on nothing is connected. After adding a camera you see its picture once to confirm it is the right one. Checked with a stand-in camera only: please tell me how it does with yours. The app now also needs the phone's video plugins (installed automatically).
