@@ -341,6 +341,13 @@ fn children_group(win: &Window, id: &str, hub: bool, kids: &[ChildInfo], body: &
             if let Some(v) = sensor_value(c) {
                 r.add_suffix(&gtk::Label::builder().label(v).css_classes(["dim-label", "numeric"]).build());
             }
+            if c.kind() == ChildKind::Temperature {
+                // Its last 24 hours.
+                r.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
+                r.set_activatable(true);
+                let (w, idc, cid) = (win.clone(), id.to_string(), c.device_id.clone());
+                r.connect_activated(move |_| crate::ui::climate::open(&w, &idc, &cid));
+            }
             g.add(&r);
         }
     }

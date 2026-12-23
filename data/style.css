@@ -145,4 +145,6 @@ headerbar.home-bar { padding: 12px 14px 4px 14px; min-height: 48px; box-shadow: 
 .live-message { color: #fff; font-size: 10.5pt; }
 .live spinner, .live .live-message { color: #fff; }
 .live-retry { background: alpha(#fff, 0.16); color: #fff; min-height: 40px; padding: 0 18px; border-radius: 20px; font-weight: 600; }
-.live-quality { background: alpha(#000, 0.45); color: #fff; min-height: 30px; min-width: 44px; padding: 0 10px; border-radius: 15px; font-size: 9pt; font-weight: 700; }
+.live-quality { background: alpha(#000, 0.5); color: #fff; min-height: 44px; min-width: 48px; padding: 0 12px; border-radius: 22px; font-size: 9pt; font-weight: 700; }
+.live-full { background: alpha(#000, 0.5); color: #fff; min-height: 44px; min-width: 44px; padding: 0; }
+.live-full-page { background: #000; }

@@ -314,6 +314,14 @@ fn method(d: &mut Device, m: &str, p: &Value) -> Result<Value, i64> {
         "control_child" => {
             let id = p["device_id"].as_str().unwrap_or("");
             let on = p["requestData"]["params"]["device_on"].clone();
+            if p["requestData"]["method"] == json!("get_temp_humidity_records") {
+                // A made-up day: cool at night, warm in the afternoon, an hour without measurements.
+                let day: Vec<(i64, i64)> = (0..96)
+                    .map(|k| if (30..34).contains(&k) { (-1000, -1000) } else { let a = (k as f64 / 96.0 * std::f64::consts::TAU).sin(); (205 - (a * 24.0) as i64, 52 + (a * 9.0) as i64) })
+                    .collect();
+                let (temp, hum): (Vec<i64>, Vec<i64>) = day.into_iter().unzip();
+                return Ok(json!({"responseData": {"error_code": 0, "result": {"past24h_temp": temp, "past24h_humidity": hum, "temp_unit": "celsius", "local_time": 0}}}));
+            }
             match d.children.iter_mut().find(|c| c["device_id"] == json!(id)) {
                 Some(c) if c.get("device_on").is_some() => {
                     c["device_on"] = on;

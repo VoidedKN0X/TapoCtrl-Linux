@@ -11,5 +11,15 @@
 "setting|Off": "Désactivé",
 "setting|On": "Activé",
 "theme|Light": "Clair",
-"Couldn't delete everything, so the app lock stays on. Try again.": "Impossible de tout supprimer : le verrouillage reste donc activé. Réessayez."
+"Couldn't delete everything, so the app lock stays on. Try again.": "Impossible de tout supprimer : le verrouillage reste donc activé. Réessayez.",
+"Full screen": "Plein écran",
+"Humidity": "Humidité",
+"Last 24 hours": "Dernières 24 heures",
+"Leave full screen": "Quitter le plein écran",
+"Lowest": "Minimum",
+"Now": "Maintenant",
+"Read from the sensor's own record through the hub, on your network: one value every quarter of an hour. Reading it changes nothing on the sensor or the hub. Gaps are times the sensor recorded nothing.": "Lu dans la mémoire du capteur, via le hub, sur votre réseau : une valeur par quart d'heure. La lecture ne change rien sur le capteur ni sur le hub. Les trous sont des moments où le capteur n'a rien enregistré.",
+"Temperature": "Température",
+"The sensor has nothing recorded for the last 24 hours yet.": "Le capteur n'a encore rien enregistré pour les dernières 24 heures.",
+"{a0} over the last 24 hours: from {a1} to {a2}. Tap the graph for the value at a moment.": "{a0} sur les dernières 24 heures : de {a1} à {a2}. Touchez le graphique pour la valeur à un moment donné."
 }

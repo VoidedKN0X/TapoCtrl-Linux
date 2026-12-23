@@ -361,5 +361,15 @@
 "{a0} {a1} per kWh": "{a0} {a1} pro kWh",
 "{a0}: {a1} → {a2}": "{a0}: {a1} → {a2}",
 "🪩 Disco mode!": "🪩 Disco-Modus!",
-"Couldn't delete everything, so the app lock stays on. Try again.": "Es konnte nicht alles gelöscht werden, deshalb bleibt die App-Sperre an. Versuche es noch einmal."
+"Couldn't delete everything, so the app lock stays on. Try again.": "Es konnte nicht alles gelöscht werden, deshalb bleibt die App-Sperre an. Versuche es noch einmal.",
+"Full screen": "Vollbild",
+"Humidity": "Luftfeuchtigkeit",
+"Last 24 hours": "Letzte 24 Stunden",
+"Leave full screen": "Vollbild verlassen",
+"Lowest": "Tiefstwert",
+"Now": "Jetzt",
+"Read from the sensor's own record through the hub, on your network: one value every quarter of an hour. Reading it changes nothing on the sensor or the hub. Gaps are times the sensor recorded nothing.": "Aus dem eigenen Speicher des Sensors gelesen, über den Hub, in deinem Netzwerk: ein Wert pro Viertelstunde. Das Lesen ändert nichts am Sensor oder am Hub. Lücken sind Zeiten, in denen der Sensor nichts aufgezeichnet hat.",
+"Temperature": "Temperatur",
+"The sensor has nothing recorded for the last 24 hours yet.": "Der Sensor hat für die letzten 24 Stunden noch nichts aufgezeichnet.",
+"{a0} over the last 24 hours: from {a1} to {a2}. Tap the graph for the value at a moment.": "{a0} in den letzten 24 Stunden: von {a1} bis {a2}. Tippe auf das Diagramm für den Wert zu einem Zeitpunkt."
 }

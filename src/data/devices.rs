@@ -778,6 +778,13 @@ pub async fn energy_history(id: &str, range: energy::Range) -> TResult<Series> {
     blocking(move || energy::read(c.as_ref(), range, now)).await
 }
 
+/// A hub sensor's last 24 hours, from its own record.
+pub async fn climate_history(id: &str, child_id: &str) -> TResult<crate::tapo::climate::History> {
+    let c = device(id).and_then(|d| client(&d.ip)).ok_or(TapoError::NotLocal)?;
+    let (child, now) = (child_id.to_string(), gtk::glib::real_time() / 1_000_000);
+    blocking(move || crate::tapo::climate::read(c.as_ref(), &child, now)).await
+}
+
 pub async fn latest_firmware(id: &str) -> TResult<FirmwareInfo> {
     let c = device(id).and_then(|d| client(&d.ip)).ok_or(TapoError::NotLocal)?;
     blocking(move || reads::latest_firmware(c.as_ref())).await

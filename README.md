@@ -40,7 +40,7 @@ Everything TapoCtrl for Android does, on a Linux phone:
   camera's own certificate after you confirmed its fingerprint.
 - **Live picture** on a camera's page: from the camera's own stream port (8800, the one the Tapo app
   uses), so it needs no separate "camera account" and nothing passes through a cloud. HD or SD, video
-  only (no sound). It plays only while the page is on screen and TapoCtrl is in front, and stops when
+  only (no sound), full screen with a tap (pinch to zoom in). It plays only while the page is on screen and TapoCtrl is in front, and stops when
   you leave, so the camera isn't kept streaming for nobody; with privacy mode on, nothing is connected.
   After adding a camera, its picture is shown once with *Keep it* / *Not this one, remove it*. The
   video is decrypted on the phone and fed straight into its player (GStreamer; the phone's hardware
@@ -50,8 +50,8 @@ Everything TapoCtrl for Android does, on a Linux phone:
 - **Older firmware:** plugs and bulbs without KLAP are reached with securePassthrough, picked by
   itself, but a device that has answered with KLAP is never switched to the older protocol.
 - **Power strips** (P300) with a switch per socket, **wall switches and dimmers** (S500, S500D), and
-  **hub sensors** read-only (temperature and humidity, contact, motion, buttons) with low-battery and
-  offline marks.
+  **hub sensors** read-only (temperature and humidity with a graph of the last 24 hours, contact, motion,
+  buttons) with low-battery and offline marks.
 - **Settings on the device:** the status light and auto-off (on or off, after how many minutes), what
   it does after a power cut (shown only), and **time on** today, in 7 and in 30 days.
 - **Rooms and your own order:** put devices in rooms, show one room at a time, and arrange the list

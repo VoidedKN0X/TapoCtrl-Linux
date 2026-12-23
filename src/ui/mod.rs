@@ -6,6 +6,7 @@ pub mod glow;
 pub mod account;
 pub mod add;
 pub mod camera;
+pub mod climate;
 pub mod device;
 pub mod egg;
 pub mod energy;

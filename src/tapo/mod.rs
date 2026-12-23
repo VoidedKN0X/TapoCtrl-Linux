@@ -3,6 +3,7 @@
 //! Every call here is blocking; the app runs them on Tokio's blocking pool.
 
 pub mod camera;
+pub mod climate;
 pub mod crypto;
 pub mod discovery;
 pub mod energy;
@@ -122,15 +123,29 @@ pub mod methods {
     pub fn is_read(m: &str) -> bool {
         READS.contains(&m)
     }
+
+    /// A hub sensor's own record of the last 24 hours (T310, T315). Read-only; asked through the hub.
+    pub const GET_TEMP_HUMIDITY_RECORDS: &str = "get_temp_humidity_records";
+    /// What may be asked of a child through its parent without anyone tapping a control.
+    pub const CHILD_READS: &[&str] = &[GET_TEMP_HUMIDITY_RECORDS];
+
+    /// Whether the parameters of a control_child wrap nothing but a method of [CHILD_READS] without
+    /// parameters of its own.
+    pub fn is_child_read(params: Option<&serde_json::Value>) -> bool {
+        let Some(data) = params.and_then(|p| p.get("requestData")).and_then(|d| d.as_object()) else { return false };
+        data.get("method").and_then(|m| m.as_str()).is_some_and(|m| CHILD_READS.contains(&m))
+            && data.keys().all(|k| k == "method" || k == "params")
+            && data.get("params").is_none_or(|p| p.as_object().is_some_and(|o| o.is_empty()))
+    }
 }
 
-/// A view of a caller that can only send [methods::READS]. Everything TapoCtrl does on its own (start,
+/// A view of a caller that can only send [methods::READS] and, through a parent, [methods::CHILD_READS]. Everything TapoCtrl does on its own (start,
 /// refresh, adding a device, the device pages, energy, firmware check) goes through it.
 pub struct ReadOnly<'a>(pub &'a dyn Caller);
 
 impl ReadOnly<'_> {
     pub fn call(&self, method: &str, params: Option<Value>) -> TResult<Value> {
-        if !methods::is_read(method) {
+        if !methods::is_read(method) && !(method == methods::CONTROL_CHILD && methods::is_child_read(params.as_ref())) {
             return Err(TapoError::WriteRefused(method.to_string()));
         }
         self.0.call(method, params)
@@ -282,7 +297,13 @@ mod tests {
         for w in [methods::SET_DEVICE_INFO, methods::FW_DOWNLOAD, methods::SET_LED_INFO, methods::SET_AUTO_OFF_CONFIG, methods::CONTROL_CHILD, methods::SET_LIGHTING_EFFECT, methods::SET_DYNAMIC_LIGHT_EFFECT_RULE_ENABLE, methods::CAM_SET_LENS_MASK, methods::CAM_MOTOR_MOVE, methods::CAM_MOTOR_TO_PRESET, methods::CAM_REBOOT] {
             assert_eq!(ReadOnly(&f).call(w, None), Err(TapoError::WriteRefused(w.into())));
         }
+        // Through a parent: only a child's own record, never a switch, also not next to it.
+        for data in [json!({"method": "set_device_info", "params": {"device_on": true}}), json!({"method": methods::GET_TEMP_HUMIDITY_RECORDS, "params": {"device_on": true}}), json!({"method": methods::GET_TEMP_HUMIDITY_RECORDS, "extra": 1}), json!([])] {
+            assert!(ReadOnly(&f).call(methods::CONTROL_CHILD, Some(json!({"device_id": "x", "requestData": data}))).is_err());
+        }
         assert!(f.0.lock().unwrap().is_empty());
+        let _ = climate::read(&f, "x", 0);
+        assert_eq!(f.0.lock().unwrap().drain(..).collect::<Vec<_>>(), [methods::CONTROL_CHILD]);
         // Every read path sends only reads.
         let _ = reads::info(&f);
         let _ = reads::energy(&f);

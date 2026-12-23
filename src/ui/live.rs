@@ -119,15 +119,106 @@ fn trouble(rendered: bool, since_frame: i64, since_data: Option<i64>, since_firs
     }
 }
 
-pub struct Live {
-    pub root: gtk::Overlay,
-    win: Window,
-    ip: String,
+/// The picture with what lies over it: the one on the page, and the one that fills the screen.
+struct View {
+    root: gtk::Overlay,
     picture: gtk::Picture,
     message: gtk::Label,
     spinner: adw::Spinner,
     retry: gtk::Button,
     quality_btn: gtk::Button,
+    /// Full screen, or back out of it.
+    full_btn: gtk::Button,
+}
+
+impl View {
+    fn new(full: bool) -> View {
+        let picture = gtk::Picture::builder().content_fit(gtk::ContentFit::Contain).can_shrink(true).build();
+        picture.add_css_class("live-picture");
+        let child: gtk::Widget = if full {
+            zoomable(&picture).upcast()
+        } else {
+            // 16:9 at a phone's width; the picture is fitted inside whatever the frame gets.
+            let frame = gtk::AspectFrame::builder().ratio(16.0 / 9.0).obey_child(false).child(&picture).height_request(208).hexpand(true).build();
+            frame.add_css_class("live-frame");
+            frame.set_overflow(gtk::Overflow::Hidden);
+            frame.upcast()
+        };
+        let root = gtk::Overlay::builder().child(&child).build();
+        root.add_css_class("live");
+        let message = gtk::Label::builder().wrap(true).justify(gtk::Justification::Center).max_width_chars(30).css_classes(["live-message"]).build();
+        let spinner = adw::Spinner::builder().width_request(28).height_request(28).halign(gtk::Align::Center).build();
+        let retry = gtk::Button::builder().label(t("Try again")).halign(gtk::Align::Center).css_classes(["pill", "live-retry"]).build();
+        let centre = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(10).halign(gtk::Align::Center).valign(gtk::Align::Center).margin_start(16).margin_end(16).build();
+        centre.append(&spinner);
+        centre.append(&message);
+        centre.append(&retry);
+        root.add_overlay(&centre);
+        let quality_btn = gtk::Button::builder().label("HD").tooltip_text(t("Picture quality")).css_classes(["live-quality"]).build();
+        let (icon, tip) = if full { ("view-restore-symbolic", t("Leave full screen")) } else { ("view-fullscreen-symbolic", t("Full screen")) };
+        let full_btn = gtk::Button::builder().icon_name(icon).tooltip_text(tip).css_classes(["circular", "live-full"]).visible(full).build();
+        let buttons = gtk::Box::builder().orientation(gtk::Orientation::Horizontal).spacing(8).halign(gtk::Align::End).valign(gtk::Align::End).margin_bottom(8).margin_end(8).build();
+        buttons.append(&quality_btn);
+        buttons.append(&full_btn);
+        root.add_overlay(&buttons);
+        View { root, picture, message, spinner, retry, quality_btn, full_btn }
+    }
+}
+
+/// How far the picture can be pinched up.
+const MAX_ZOOM: f64 = 5.0;
+
+/// The picture filling the screen: pinch to zoom in, drag to look around.
+fn zoomable(picture: &gtk::Picture) -> gtk::ScrolledWindow {
+    picture.set_hexpand(true);
+    picture.set_vexpand(true);
+    let sw = gtk::ScrolledWindow::builder().child(picture).hscrollbar_policy(gtk::PolicyType::External).vscrollbar_policy(gtk::PolicyType::External).kinetic_scrolling(false).css_classes(["live-full-page"]).build();
+    let zoom = gtk::GestureZoom::new();
+    zoom.set_propagation_phase(gtk::PropagationPhase::Capture);
+    // The zoom now, and when the fingers came down.
+    let (now, from) = (Rc::new(Cell::new(1.0f64)), Rc::new(Cell::new(1.0f64)));
+    let (n2, f2) = (now.clone(), from.clone());
+    zoom.connect_begin(move |g, _| {
+        f2.set(n2.get());
+        g.set_state(gtk::EventSequenceState::Claimed);
+    });
+    let (weak, pic) = (sw.downgrade(), picture.downgrade());
+    zoom.connect_scale_changed(move |g, by| {
+        let (Some(sw), Some(pic)) = (weak.upgrade(), pic.upgrade()) else { return };
+        let (old, new) = (now.get(), (from.get() * by).clamp(1.0, MAX_ZOOM));
+        if old == new {
+            return;
+        }
+        now.set(new);
+        let (w, h) = (sw.width() as f64, sw.height() as f64);
+        if new == 1.0 {
+            pic.set_size_request(-1, -1);
+        } else {
+            pic.set_size_request((w * new) as i32, (h * new) as i32);
+        }
+        // What is between the fingers stays there.
+        let (cx, cy) = g.bounding_box_center().unwrap_or((w / 2.0, h / 2.0));
+        for (adj, c, size) in [(sw.hadjustment(), cx, w), (sw.vadjustment(), cy, h)] {
+            let to = (adj.value() + c) * new / old - c;
+            adj.set_upper(size * new);
+            adj.set_value(to);
+        }
+    });
+    sw.add_controller(zoom);
+    sw
+}
+
+pub struct Live {
+    pub root: gtk::Overlay,
+    win: Window,
+    ip: String,
+    view: View,
+    /// The view that fills the screen, while it is open.
+    full: RefCell<Option<Rc<View>>>,
+    /// What the player shows now.
+    paintable: RefCell<Option<gtk::gdk::Paintable>>,
+    /// The message, busy, and "Try again", as shown now.
+    shown: RefCell<(Option<String>, bool, bool)>,
     quality: Cell<Quality>,
     /// Privacy mode as last reported by the camera (None: not known yet).
     privacy: Cell<Option<bool>>,
@@ -164,33 +255,19 @@ fn problem_text(p: Problem) -> &'static str {
 
 impl Live {
     pub fn new(win: &Window, ip: &str) -> Rc<Live> {
-        let picture = gtk::Picture::builder().content_fit(gtk::ContentFit::Contain).can_shrink(true).build();
-        picture.add_css_class("live-picture");
-        // 16:9 at a phone's width; the picture is fitted inside whatever the frame gets.
-        let frame = gtk::AspectFrame::builder().ratio(16.0 / 9.0).obey_child(false).child(&picture).height_request(208).hexpand(true).build();
-        frame.add_css_class("live-frame");
-        frame.set_overflow(gtk::Overflow::Hidden);
-        let root = gtk::Overlay::builder().child(&frame).margin_start(16).margin_end(16).margin_top(8).build();
-        root.add_css_class("live");
-        let message = gtk::Label::builder().wrap(true).justify(gtk::Justification::Center).max_width_chars(30).css_classes(["live-message"]).build();
-        let spinner = adw::Spinner::builder().width_request(28).height_request(28).halign(gtk::Align::Center).build();
-        let retry = gtk::Button::builder().label(t("Try again")).halign(gtk::Align::Center).css_classes(["pill", "live-retry"]).build();
-        let centre = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(10).halign(gtk::Align::Center).valign(gtk::Align::Center).margin_start(16).margin_end(16).build();
-        centre.append(&spinner);
-        centre.append(&message);
-        centre.append(&retry);
-        root.add_overlay(&centre);
-        let quality_btn = gtk::Button::builder().label("HD").halign(gtk::Align::End).valign(gtk::Align::Start).margin_top(8).margin_end(8).tooltip_text(t("Picture quality")).css_classes(["live-quality"]).build();
-        root.add_overlay(&quality_btn);
+        let view = View::new(false);
+        let root = view.root.clone();
+        root.set_margin_start(16);
+        root.set_margin_end(16);
+        root.set_margin_top(8);
         let me = Rc::new(Live {
             root,
             win: win.clone(),
             ip: ip.to_string(),
-            picture,
-            message,
-            spinner,
-            retry,
-            quality_btn,
+            view,
+            full: RefCell::new(None),
+            paintable: RefCell::new(None),
+            shown: RefCell::new((None, false, false)),
             quality: Cell::new(Quality::Hd),
             privacy: Cell::new(None),
             wanted: Cell::new(false),
@@ -201,29 +278,27 @@ impl Live {
             software: Cell::new(crate::test_env("TAPOCTRL_TEST_SOFTWARE").is_ok()),
         });
         me.show_state(None, false, false);
+        me.connect(&me.view);
         let w = Rc::downgrade(&me);
-        me.retry.connect_clicked(move |_| {
+        me.view.full_btn.connect_clicked(move |_| {
             if let Some(me) = w.upgrade() {
-                me.halted.set(false);
-                me.sync();
+                me.open_full();
             }
         });
+        // A tap on the picture does the same.
+        let tap = gtk::GestureClick::new();
         let w = Rc::downgrade(&me);
-        me.quality_btn.connect_clicked(move |_| {
-            if let Some(me) = w.upgrade() {
-                me.quality.set(if me.quality.get() == Quality::Hd { Quality::Sd } else { Quality::Hd });
-                me.quality_btn.set_label(if me.quality.get() == Quality::Hd { "HD" } else { "SD" });
-                me.stop();
-                me.halted.set(false);
-                me.sync();
+        tap.connect_released(move |_, _, _, _| {
+            if let Some(me) = w.upgrade().filter(|me| me.view.full_btn.is_visible()) {
+                me.open_full();
             }
         });
+        me.view.picture.add_controller(tap);
         // Only while it can be seen: on the page (mapped) with TapoCtrl in front.
         let w = Rc::downgrade(&me);
         let look = move || {
             if let Some(me) = w.upgrade() {
-                me.wanted.set(me.root.is_mapped() && me.win.widget().is_active());
-                me.sync();
+                me.look();
             }
         };
         let l = look.clone();
@@ -256,11 +331,92 @@ impl Live {
         }
     }
 
+    /// Plays only while one of its views is on screen with TapoCtrl in front.
+    fn look(self: &Rc<Self>) {
+        let on_screen = self.root.is_mapped() || self.full.borrow().as_ref().is_some_and(|v| v.root.is_mapped());
+        self.wanted.set(on_screen && self.win.widget().is_active());
+        self.sync();
+    }
+
+    /// The buttons both views have.
+    fn connect(self: &Rc<Self>, v: &View) {
+        let w = Rc::downgrade(self);
+        v.retry.connect_clicked(move |_| {
+            if let Some(me) = w.upgrade() {
+                me.halted.set(false);
+                me.sync();
+            }
+        });
+        let w = Rc::downgrade(self);
+        v.quality_btn.connect_clicked(move |_| {
+            if let Some(me) = w.upgrade() {
+                me.quality.set(if me.quality.get() == Quality::Hd { Quality::Sd } else { Quality::Hd });
+                me.stop();
+                me.halted.set(false);
+                me.sync();
+                me.show();
+            }
+        });
+    }
+
+    /// The picture over the whole screen (it follows how the phone is held); back returns to the page.
+    fn open_full(self: &Rc<Self>) {
+        if self.full.borrow().is_some() {
+            return;
+        }
+        let v = Rc::new(View::new(true));
+        self.connect(&v);
+        let page = adw::NavigationPage::builder().title(t("Live picture")).child(&v.root).build();
+        let w = self.win.clone();
+        v.full_btn.connect_clicked(move |_| w.pop());
+        self.full.replace(Some(v.clone()));
+        self.show();
+        let w = Rc::downgrade(self);
+        v.root.connect_map(move |_| {
+            if let Some(me) = w.upgrade() {
+                me.win.widget().fullscreen();
+                me.look();
+            }
+        });
+        let w = Rc::downgrade(self);
+        v.root.connect_unmap(move |_| {
+            if let Some(me) = w.upgrade() {
+                me.win.widget().unfullscreen();
+                me.look();
+            }
+        });
+        let w = Rc::downgrade(self);
+        page.connect_hidden(move |_| {
+            if let Some(me) = w.upgrade() {
+                me.full.take();
+                me.look();
+            }
+        });
+        self.win.push(&page);
+    }
+
     fn show_state(&self, text: Option<&str>, busy: bool, can_retry: bool) {
-        self.message.set_label(text.unwrap_or(""));
-        self.message.set_visible(text.is_some());
-        self.spinner.set_visible(busy);
-        self.retry.set_visible(can_retry);
+        self.shown.replace((text.map(str::to_string), busy, can_retry));
+        self.show();
+    }
+
+    /// Both views show what is going on.
+    fn show(&self) {
+        let full = self.full.borrow().clone();
+        let paintable = self.paintable.borrow().clone();
+        let (text, busy, can_retry) = self.shown.borrow().clone();
+        for v in std::iter::once(&self.view).chain(full.as_deref()) {
+            v.message.set_label(text.as_deref().unwrap_or(""));
+            v.message.set_visible(text.is_some());
+            v.spinner.set_visible(busy);
+            v.retry.set_visible(can_retry);
+            v.quality_btn.set_visible(self.privacy.get() == Some(false));
+            v.quality_btn.set_label(if self.quality.get() == Quality::Hd { "HD" } else { "SD" });
+            v.picture.set_paintable(paintable.as_ref());
+        }
+        // Not from the question after adding a camera: the page would open behind it.
+        let playing = paintable.is_some() && text.is_none() && !busy;
+        self.view.full_btn.set_visible(playing && self.root.ancestor(adw::Dialog::static_type()).is_none());
     }
 
     fn keep_screen_on(&self, on: bool) {
@@ -279,13 +435,14 @@ impl Live {
         if let Some(r) = self.running.take() {
             r.end();
         }
-        self.picture.set_paintable(gtk::gdk::Paintable::NONE);
+        self.paintable.replace(None);
+        self.show();
         self.keep_screen_on(false);
     }
 
     /// Starts or stops for what is wanted now.
     fn sync(self: &Rc<Self>) {
-        self.quality_btn.set_visible(self.privacy.get() == Some(false));
+        self.show();
         if self.privacy.get() == Some(true) {
             self.stop();
             self.show_state(Some(t("Privacy mode is on: the lens is covered, so there is no picture.")), false, false);
@@ -353,7 +510,8 @@ impl Live {
                 }
             }
         });
-        self.picture.set_paintable(Some(&paintable));
+        self.paintable.replace(Some(paintable.clone()));
+        self.show();
         playbin.set_property("video-sink", &sink);
         playbin.set_property("uri", "appsrc://");
         // Video only (no sound, no subtitles).

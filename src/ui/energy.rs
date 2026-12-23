@@ -74,7 +74,7 @@ fn bar_label(range: Range, b: &Bar, full: bool) -> String {
     }
 }
 
-fn stat(label: &str, value: &str, sub: Option<&str>) -> gtk::Widget {
+pub fn stat(label: &str, value: &str, sub: Option<&str>) -> gtk::Widget {
     let b = gtk::Box::new(gtk::Orientation::Vertical, 4);
     b.add_css_class("stat-card");
     b.set_hexpand(true);

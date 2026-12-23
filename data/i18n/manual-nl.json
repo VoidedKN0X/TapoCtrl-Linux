@@ -11,5 +11,15 @@
 "setting|Off": "Uit",
 "setting|On": "Aan",
 "theme|Light": "Licht",
-"Couldn't delete everything, so the app lock stays on. Try again.": "Kon niet alles verwijderen, dus de app-vergrendeling blijft aan. Probeer het opnieuw."
+"Couldn't delete everything, so the app lock stays on. Try again.": "Kon niet alles verwijderen, dus de app-vergrendeling blijft aan. Probeer het opnieuw.",
+"Full screen": "Volledig scherm",
+"Humidity": "Luchtvochtigheid",
+"Last 24 hours": "Laatste 24 uur",
+"Leave full screen": "Volledig scherm verlaten",
+"Lowest": "Laagste",
+"Now": "Nu",
+"Read from the sensor's own record through the hub, on your network: one value every quarter of an hour. Reading it changes nothing on the sensor or the hub. Gaps are times the sensor recorded nothing.": "Gelezen uit het eigen geheugen van de sensor, via de hub, op je netwerk: één waarde per kwartier. Het lezen verandert niets aan de sensor of de hub. Gaten zijn momenten waarop de sensor niets heeft bewaard.",
+"Temperature": "Temperatuur",
+"The sensor has nothing recorded for the last 24 hours yet.": "De sensor heeft voor de laatste 24 uur nog niets bewaard.",
+"{a0} over the last 24 hours: from {a1} to {a2}. Tap the graph for the value at a moment.": "{a0} over de laatste 24 uur: van {a1} tot {a2}. Tik op de grafiek voor de waarde op een moment."
 }
