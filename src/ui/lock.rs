@@ -412,24 +412,18 @@ fn forgot_pin(win: &Window, p: &Rc<Pad>) {
                     p.set_message(t("Couldn't show the screen lock prompt"), true);
                     return;
                 }
-                forget_everything();
+                if !crate::data::reset::run() {
+                    p.set_message(t("Couldn't delete everything, so the app lock stays on. Try again."), true);
+                    return;
+                }
+                let d = prefs::load();
+                crate::theme::apply(d.theme_key());
+                crate::theme::set_options(d.wallpaper_colour, d.reduce_transparency);
                 SHOWN.with(|s| s.set(false));
                 win.nav().pop_to_tag("home");
             });
         },
     );
-}
-
-/// "Forgot PIN?": the PIN can't be recovered, so TapoCtrl forgets the account hashes and the device list,
-/// resets its settings and turns the lock off. The devices themselves aren't changed.
-pub fn forget_everything() {
-    account::clear();
-    devices::clear_all();
-    prefs::save(&prefs::Prefs::default());
-    let p = prefs::load();
-    crate::theme::apply(p.theme_key());
-    crate::theme::set_options(p.wallpaper_colour, p.reduce_transparency);
-    lock::disable();
 }
 
 // ---------------------------------------------------------------- PIN screens
@@ -445,7 +439,7 @@ pub enum Request {
 /// confirm it to turn the lock off. `done` runs after success.
 pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
     let (title, intro) = match req {
-        Request::Enable => (t("Choose an app PIN"), f("At least {a0} digits, different from your phone's PIN. If you forget it, you can reset the app lock and TapoCtrl's own settings.", &[("a0", &lock::PIN_MIN)])),
+        Request::Enable => (t("Choose an app PIN"), f("At least {a0} digits, different from your phone's PIN. If you forget it, the only way back in is a reset: TapoCtrl then forgets your Tapo account and your devices.", &[("a0", &lock::PIN_MIN)])),
         Request::Change => (t("Change app PIN"), f("At least {a0} digits, different from your phone's PIN.", &[("a0", &lock::PIN_MIN)])),
         Request::Disable => (t("Turn off app lock"), t("Enter your app PIN to turn the lock off.").to_string()),
     };

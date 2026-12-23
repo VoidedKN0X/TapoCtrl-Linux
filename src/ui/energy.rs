@@ -160,6 +160,10 @@ pub fn open(win: &Window, id: &str) {
     let body = widgets::column();
     // Four equal buttons across, as on Android.
     let chips = gtk::Box::builder().orientation(gtk::Orientation::Horizontal).spacing(6).homogeneous(true).margin_start(20).margin_end(20).margin_top(8).margin_bottom(4).css_classes(["segmented"]).build();
+    // Four long names (French, or large text) don't fit at the usual size: a little smaller then.
+    if Range::ALL.iter().map(|r| range_label(*r).chars().count()).sum::<usize>() as i32 > 32 * 98304 / gtk::Settings::default().map_or(98304, |s| s.gtk_xft_dpi()).max(98304) {
+        chips.add_css_class("tight");
+    }
     let mut first: Option<gtk::ToggleButton> = None;
     for r in Range::ALL {
         let tb = gtk::ToggleButton::builder().child(&gtk::Label::builder().label(range_label(r)).ellipsize(gtk::pango::EllipsizeMode::End).build()).active(r == Range::Today).build();

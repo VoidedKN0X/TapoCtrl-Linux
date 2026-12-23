@@ -69,7 +69,8 @@ Everything TapoCtrl for Android does, on a Linux phone:
 - **App lock** with its own PIN (PBKDF2 with a key in the keyring, growing waits after wrong PINs) and
   optional fingerprint unlock through fprintd; the device list is encrypted at rest, and with the lock
   on the saved Tapo account values are encrypted a second time with the lock's key, so they can't be
-  read while TapoCtrl is locked.
+  read while TapoCtrl is locked. "Forgot PIN?" asks for the phone's own password and removes your
+  account and devices before the lock goes off.
 - **Ctrl Tonal look**, as in TapoCtrl 0.14 for Android: every screen built from deep tones of one colour
   family (soft light ones in light mode), cards and settings lists as solid rounded blocks one tone above
   the background with icons in small tiles, how many devices are on in a glowing ring on Home, and the
@@ -130,8 +131,7 @@ Found a security problem? Please don't open a public issue: [report it privately
 
 **Hide in screenshots** and **Hide in recent apps** (apps can't hide themselves
 from screenshots or the app switcher there; the switches are kept for exported settings files),
-hiding other apps' floating windows over the PIN and account screens, confirming "Forgot PIN?" with
-the phone's screen lock (TapoCtrl asks for a fingerprint through fprintd instead when one is enrolled),
+hiding other apps' floating windows over the PIN and account screens,
 the Android per-app language setting (TapoCtrl follows the session's language), and the Android
 Keystore/StrongBox (keys live in the keyring instead). The CSV and settings files are saved through
 the file chooser instead of Android's document picker. **Colour from wallpaper**: Phosh offers apps no wallpaper

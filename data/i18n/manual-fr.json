@@ -10,5 +10,6 @@
 "privacy|On": "Activé",
 "setting|Off": "Désactivé",
 "setting|On": "Activé",
-"theme|Light": "Clair"
+"theme|Light": "Clair",
+"Couldn't delete everything, so the app lock stays on. Try again.": "Impossible de tout supprimer : le verrouillage reste donc activé. Réessayez."
 }

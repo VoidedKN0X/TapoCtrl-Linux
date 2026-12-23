@@ -74,7 +74,7 @@ fn stat_tile(label: &str, value: &str, sub: Option<&str>) -> gtk::Widget {
     let b = gtk::Box::new(gtk::Orientation::Vertical, 4);
     b.add_css_class("stat-card");
     b.set_hexpand(true);
-    b.append(&gtk::Label::builder().label(label.to_uppercase()).xalign(0.0).css_classes(["stat-label"]).build());
+    b.append(&gtk::Label::builder().label(label.to_uppercase()).xalign(0.0).wrap(true).css_classes(["stat-label"]).build());
     b.append(&gtk::Label::builder().label(value).xalign(0.0).css_classes(["stat-value"]).build());
     if let Some(s) = sub {
         b.append(&gtk::Label::builder().label(s).xalign(0.0).css_classes(["meta"]).build());
@@ -363,10 +363,8 @@ fn energy_group(win: &Window, id: &str, s: &DeviceState, body: &gtk::Box) {
     b.append(&stat_row(stat_tile(t("Power now"), &e.power_w.map(|w| format!("{} W", num(w, 1))).unwrap_or_else(|| "–".into()), None), stat_tile(t("Today"), &kwh(e.today_wh), cost(e.today_wh).as_deref())));
     b.append(&stat_row(stat_tile(t("This month"), &kwh(e.month_wh), cost(e.month_wh).as_deref()), stat_tile(t("On today"), &hm(e.today_minutes), None)));
     let foot = widgets::text(if price.is_none() { t("Measured by the plug. Set your electricity price in Settings to see an estimated cost.") } else { t("Measured by the plug. Costs are an estimate from your tariff in Settings.") }, &["group-footer"]);
-    foot.set_margin_start(10);
-    foot.set_margin_end(10);
-    b.append(&foot);
     body.append(&b);
+    body.append(&foot);
     let g = Group::new(None);
     let (w, idc) = (win.clone(), id.to_string());
     g.add(&widgets::nav_row(t("Energy use"), Some(t("Today, 7 days, 30 days and 12 months, from the plug's own memory")), Some("tapo-chart-symbolic"), move || crate::ui::energy::open(&w, &idc)));

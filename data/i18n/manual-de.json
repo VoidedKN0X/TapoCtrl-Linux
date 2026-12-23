@@ -10,5 +10,6 @@
 "privacy|On": "An",
 "setting|Off": "Aus",
 "setting|On": "An",
-"theme|Light": "Hell"
+"theme|Light": "Hell",
+"Couldn't delete everything, so the app lock stays on. Try again.": "Es konnte nicht alles gelöscht werden, deshalb bleibt die App-Sperre an. Versuche es noch einmal."
 }

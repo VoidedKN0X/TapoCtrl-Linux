@@ -19,7 +19,7 @@ pub fn open(win: &Window) {
     let saved = account::saved();
     if saved {
         let g = Group::new(None);
-        let row = widgets::row(t("Saved on this phone"), Some(t("As hashes only, encrypted with a key in the phone's secure hardware")), Some("dialog-password-symbolic"));
+        let row = widgets::row(t("Saved on this phone"), Some(t("As hashes only, encrypted with a key in the phone's keyring")), Some("dialog-password-symbolic"));
         g.add(&row);
         let w = win.clone();
         let p2 = page.clone();
@@ -39,7 +39,7 @@ pub fn open(win: &Window) {
         let (row, g) = (row.clone(), g.clone());
         rt::spawn_local(async move {
             if devices::blocking(account::keeps_password).await {
-                row.set_subtitle(t("Hashes and your password, encrypted with a key in the phone's secure hardware"));
+                row.set_subtitle(t("Hashes and your password, encrypted with a key in the phone's keyring"));
                 g.set_footer(Some(t("Your email isn't stored. Your password is, encrypted, because you chose to keep it for older firmware.")));
             }
         });
@@ -57,7 +57,7 @@ pub fn open(win: &Window) {
     fields.append(&password);
     body.append(&fields);
     // The one case where the password itself is kept: older firmware's login version 1 sends it.
-    let g = Group::new(None).with_footer(t("Some plugs and bulbs on older firmware (the securePassthrough protocol, login version 1) check your password itself, not a hash. Only for those can TapoCtrl keep the password, encrypted with the phone's secure hardware like the hashes. Leave this off unless TapoCtrl tells you a device needs it."));
+    let g = Group::new(None).with_footer(t("Some plugs and bulbs on older firmware (the securePassthrough protocol, login version 1) check your password itself, not a hash. Only for those can TapoCtrl keep the password, encrypted with a key in the phone's keyring like the hashes. Leave this off unless TapoCtrl tells you a device needs it."));
     let keep = adw::SwitchRow::builder().title(t("Keep the password for older firmware")).subtitle(t("Off unless a device needs it")).build();
     g.add(&keep);
     body.append(&g.root);

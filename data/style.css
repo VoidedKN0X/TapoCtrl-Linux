@@ -117,6 +117,7 @@ progressbar.ctrl-progress.idle progress { background: var(--ctrl-stopped); }
 .filter-chips button:checked { background: var(--accent-bg-color); color: var(--accent-fg-color); border-color: var(--accent-bg-color); }
 /* The energy range: raised pills, the chosen one in the accent. */
 .segmented button { border-radius: 999px; padding: 8px 0; font-size: 9.75pt; min-height: 0; background: var(--ctrl-raised); font-weight: 600; }
+.segmented.tight button { font-size: 12px; }
 .segmented button:checked { background: var(--accent-bg-color); color: var(--accent-fg-color); }
 .slider-row { padding: 10px 16px 4px 16px; }
 scale.ctrl-scale trough { min-height: 6px; border-radius: 3px; background: var(--ctrl-track); }

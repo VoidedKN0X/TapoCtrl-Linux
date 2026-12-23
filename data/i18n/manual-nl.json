@@ -10,5 +10,6 @@
 "privacy|On": "Aan",
 "setting|Off": "Uit",
 "setting|On": "Aan",
-"theme|Light": "Licht"
+"theme|Light": "Licht",
+"Couldn't delete everything, so the app lock stays on. Try again.": "Kon niet alles verwijderen, dus de app-vergrendeling blijft aan. Probeer het opnieuw."
 }
