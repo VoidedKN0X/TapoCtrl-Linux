@@ -14,6 +14,7 @@ pub mod home;
 pub mod info;
 pub mod live;
 pub mod lock;
+pub mod pull;
 pub mod settings;
 #[cfg(feature = "testhooks")]
 pub mod frametest;

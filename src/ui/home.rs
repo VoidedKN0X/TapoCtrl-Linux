@@ -386,8 +386,8 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     // Pull down at the top: every device is asked again.
     {
         let spinner = spinner.clone();
-        sc.connect_edge_overshot(move |_, pos| {
-            if pos != gtk::PositionType::Top || REFRESHING.with(|r| r.replace(true)) {
+        crate::ui::pull::on_pull(&sc, move || {
+            if REFRESHING.with(|r| r.replace(true)) {
                 return;
             }
             spinner.set_visible(true);

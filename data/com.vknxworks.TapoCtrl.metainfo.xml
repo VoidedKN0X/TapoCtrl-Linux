@@ -5,20 +5,50 @@
   <project_license>GPL-3.0-only</project_license>
   <name>TapoCtrl</name>
   <summary>Your Tapo plugs, bulbs and cameras on your home network, without the cloud</summary>
+  <summary xml:lang="nl">Je Tapo-stekkers, -lampen en -camera's op je thuisnetwerk, zonder de cloud</summary>
+  <summary xml:lang="fr">Vos prises, ampoules et caméras Tapo sur votre réseau domestique, sans le cloud</summary>
+  <summary xml:lang="de">Deine Tapo-Steckdosen, -Lampen und -Kameras im Heimnetz, ohne die Cloud</summary>
   <developer id="com.vknxworks">
     <name>VKNXWorks</name>
   </developer>
   <description>
     <p>TapoCtrl controls your TP-Link Tapo plugs, bulbs and cameras on your home network, without the Tapo app and without TP-Link's cloud. It talks only to your own devices, never to TP-Link or any other server, and has no telemetry.</p>
+    <p xml:lang="nl">TapoCtrl bedient je TP-Link Tapo-stekkers, -lampen en -camera's op je thuisnetwerk, zonder de Tapo-app en zonder de cloud van TP-Link. Het praat alleen met je eigen apparaten, nooit met TP-Link of een andere server, en heeft geen telemetrie.</p>
+    <p xml:lang="fr">TapoCtrl commande vos prises, ampoules et caméras TP-Link Tapo sur votre réseau domestique, sans l'app Tapo ni le cloud de TP-Link. Elle ne parle qu'à vos propres appareils, jamais à TP-Link ni à un autre serveur, et n'a pas de télémétrie.</p>
+    <p xml:lang="de">TapoCtrl steuert deine TP-Link-Tapo-Steckdosen, -Lampen und -Kameras im Heimnetz, ohne die Tapo-App und ohne die Cloud von TP-Link. Es spricht nur mit deinen eigenen Geräten, nie mit TP-Link oder einem anderen Server, und hat keine Telemetrie.</p>
     <p>It is the Linux version of TapoCtrl for Android. Written natively in Rust with GTK 4 and libadwaita for postmarketOS and other Linux phones with Phosh: no Android runtime, no emulation, no web view.</p>
+    <p xml:lang="nl">Het is de Linux-versie van TapoCtrl voor Android. Rechtstreeks in Rust geschreven met GTK 4 en libadwaita, voor postmarketOS en andere Linux-telefoons met Phosh: geen Android-runtime, geen emulatie, geen webweergave.</p>
+    <p xml:lang="fr">C'est la version Linux de TapoCtrl pour Android. Écrit nativement en Rust avec GTK 4 et libadwaita pour postmarketOS et les autres téléphones Linux avec Phosh : ni environnement Android, ni émulation, ni vue web.</p>
+    <p xml:lang="de">Es ist die Linux-Version von TapoCtrl für Android. Nativ in Rust mit GTK 4 und libadwaita geschrieben, für postmarketOS und andere Linux-Telefone mit Phosh: keine Android-Laufzeit, keine Emulation, keine Webansicht.</p>
     <ul>
       <li>Your devices at a glance</li>
+      <li xml:lang="nl">Al je apparaten in één oogopslag</li>
+      <li xml:lang="fr">Vos appareils d'un coup d'œil</li>
+      <li xml:lang="de">Deine Geräte auf einen Blick</li>
       <li>Add devices by address or by scanning</li>
+      <li xml:lang="nl">Apparaten toevoegen met hun adres of door te scannen</li>
+      <li xml:lang="fr">Ajout d'appareils par adresse ou par recherche sur le réseau</li>
+      <li xml:lang="de">Geräte per Adresse oder durch Suchen im Netz hinzufügen</li>
       <li>Lights with brightness and colour</li>
+      <li xml:lang="nl">Lampen met helderheid en kleur</li>
+      <li xml:lang="fr">Lampes avec luminosité et couleur</li>
+      <li xml:lang="de">Lampen mit Helligkeit und Farbe</li>
       <li>Energy use with graphs</li>
+      <li xml:lang="nl">Energieverbruik met grafieken</li>
+      <li xml:lang="fr">Consommation d'énergie avec graphiques</li>
+      <li xml:lang="de">Energieverbrauch mit Diagrammen</li>
       <li>Cameras and power strips</li>
+      <li xml:lang="nl">Camera's en stekkerdozen</li>
+      <li xml:lang="fr">Caméras et multiprises</li>
+      <li xml:lang="de">Kameras und Steckdosenleisten</li>
       <li>Rooms and your own order</li>
+      <li xml:lang="nl">Kamers en je eigen volgorde</li>
+      <li xml:lang="fr">Pièces et votre propre ordre</li>
+      <li xml:lang="de">Räume und deine eigene Reihenfolge</li>
       <li>Works over Tailscale and other VPNs</li>
+      <li xml:lang="nl">Werkt via Tailscale en andere VPN's</li>
+      <li xml:lang="fr">Fonctionne via Tailscale et d'autres VPN</li>
+      <li xml:lang="de">Funktioniert über Tailscale und andere VPNs</li>
     </ul>
   </description>
   <launchable type="desktop-id">com.vknxworks.TapoCtrl.desktop</launchable>

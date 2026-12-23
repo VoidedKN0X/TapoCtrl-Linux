@@ -2,7 +2,13 @@
 Type=Application
 Name=TapoCtrl
 GenericName=Smart plug and bulb control
+GenericName[nl]=Slimme stekkers en lampen bedienen
+GenericName[fr]=Commande de prises et ampoules connectées
+GenericName[de]=Steuerung für smarte Steckdosen und Lampen
 Comment=Your Tapo plugs, bulbs and cameras on your home network, without the cloud
+Comment[nl]=Je Tapo-stekkers, -lampen en -camera's op je thuisnetwerk, zonder de cloud
+Comment[fr]=Vos prises, ampoules et caméras Tapo sur votre réseau domestique, sans le cloud
+Comment[de]=Deine Tapo-Steckdosen, -Lampen und -Kameras im Heimnetz, ohne die Cloud
 Exec=tapoctrl
 Icon=com.vknxworks.TapoCtrl
 Terminal=false
