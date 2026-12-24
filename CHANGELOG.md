@@ -4,6 +4,10 @@ What changed in each release of TapoCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.TapoCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.10 (2026-12-24)
+
+a camera's picture fills the screen with one tap, with pinch to zoom; a temperature and humidity sensor shows its last 24 hours as a graph. Pull down to refresh now also works when your devices fit on one screen.
+
 ## v1.0.9 (2026-12-23)
 
 "Forgot PIN?" erases your Tapo account and devices before the lock comes off, and finishes at the next start if it was interrupted. The energy tiles fit the screen in every language at large text, taps during a refresh are no longer lost, and the texts say correctly where the keys are kept on Linux.

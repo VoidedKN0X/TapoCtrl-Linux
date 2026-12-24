@@ -90,6 +90,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.10" date="2026-12-24">
+      <description>
+        <p>A camera's picture fills the screen with one tap, with pinch to zoom; a temperature and humidity sensor shows its last 24 hours as a graph. Pull down to refresh now also works when your devices fit on one screen.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/TapoCtrl-Linux/releases/tag/v1.0.10</url>
+    </release>
     <release version="1.0.9" date="2026-12-23">
       <description>
         <p>"Forgot PIN?" erases your Tapo account and devices before the lock comes off, and finishes at the next start if it was interrupted. The energy tiles fit the screen in every language at large text, taps during a refresh are no longer lost, and the texts say correctly where the keys are kept on Linux.</p>
