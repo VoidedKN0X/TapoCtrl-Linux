@@ -79,28 +79,32 @@ async fn store(kind: &'static str, key: [u8; 32]) -> bool {
 /// The key `kind`, made (and stored) the first time when `create`. None when the keyring can't be used.
 /// Call off the main thread when it may have to ask the keyring.
 pub fn get(kind: &'static str, create: bool) -> Option<[u8; 32]> {
+    find(kind, create).ok().flatten()
+}
+
+/// Like [get], but a keyring that didn't answer (Err) isn't the same as one that has no such key (None).
+pub fn find(kind: &'static str, create: bool) -> Result<Option<[u8; 32]>, ()> {
     if no_keyring() {
-        return None;
+        return Err(());
     }
     let _one_at_a_time = GETTING.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(k) = CACHE.lock().ok().and_then(|c| c.as_ref().and_then(|m| m.get(kind).copied())) {
-        return Some(k);
+        return Ok(Some(k));
     }
     let key = match block(fetch(kind)) {
-        Found::Key(k) => Some(k),
+        Found::Key(k) => k,
         Found::None if create => {
             let k: [u8; 32] = crypto::random(32).try_into().unwrap();
             // Only used once it's safely in the keyring.
-            if block(store(kind, k)) && matches!(block(fetch(kind)), Found::Key(x) if x == k) { Some(k) } else { None }
+            if block(store(kind, k)) && matches!(block(fetch(kind)), Found::Key(x) if x == k) { k } else { return Err(()) }
         }
-        _ => None,
+        Found::None => return Ok(None),
+        Found::Error => return Err(()),
     };
-    if let Some(k) = key {
-        if let Ok(mut c) = CACHE.lock() {
-            c.get_or_insert_with(HashMap::new).insert(kind, k);
-        }
+    if let Ok(mut c) = CACHE.lock() {
+        c.get_or_insert_with(HashMap::new).insert(kind, key);
     }
-    key
+    Ok(Some(key))
 }
 
 /// Whether the key is already in memory (so [get] won't touch the keyring).

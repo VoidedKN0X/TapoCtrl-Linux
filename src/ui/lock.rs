@@ -320,7 +320,7 @@ pub fn lock_screen(win: &Window) {
                     unlocked(&win);
                 } else {
                     let left = lock::lockout_remaining();
-                    p.set_message(&if left > 0 { lockout_text(left) } else { t("Wrong PIN").into() }, true);
+                    p.set_message(&if left > 0 { lockout_text(left) } else { refused(r).into() }, true);
                     p.shake();
                 }
             });
@@ -428,6 +428,20 @@ fn forgot_pin(win: &Window, p: &Rc<Pad>) {
 
 // ---------------------------------------------------------------- PIN screens
 
+/// Why the PIN didn't open the lock.
+fn refused(r: lock::PinResult) -> &'static str {
+    match r {
+        lock::PinResult::Keyring => t("This phone's keyring didn't answer, so the PIN couldn't be checked. Try again."),
+        lock::PinResult::KeyGone => t("What this phone kept to check your PIN with is gone, so no PIN can be checked. Your PIN isn't wrong. \"Forgot PIN?\" starts over."),
+        _ => t("Wrong PIN"),
+    }
+}
+
+/// Asks the keyring off the main thread. False when it didn't answer.
+async fn off_thread(f: impl FnOnce() -> bool + Send + 'static) -> bool {
+    rt::run(async move { tokio::task::spawn_blocking(f).await.unwrap_or(false) }).await
+}
+
 #[derive(Clone, Copy, PartialEq)]
 pub enum Request {
     Enable,
@@ -491,19 +505,35 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
                         busy.set(false);
                         if r != lock::PinResult::Ok {
                             let left = lock::lockout_remaining();
-                            wrong(&if left > 0 { lockout_text(left) } else { t("Wrong PIN").into() });
+                            wrong(&if left > 0 { lockout_text(left) } else { refused(r).into() });
                             return;
                         }
                         p.pin.borrow_mut().clear();
                         p.show_dots(0);
                         p.confirm.set_visible(false);
                         if req == Request::Disable {
+                            // Without the keyring the logins can't be read, and the lock's keys can't go: then nothing changes.
+                            busy.set(true);
+                            let ready = off_thread(|| crate::data::keys::find(crate::data::keys::ACCOUNT, false).is_ok()).await;
+                            busy.set(false);
+                            if !ready {
+                                wrong(t("This phone's keyring didn't answer, so the lock is still on. Try again."));
+                                return;
+                            }
                             // The account goes back to the keyring's key alone while the vault key is still there.
                             if !rt::run(async { tokio::task::spawn_blocking(|| account::rewrap(false)).await.unwrap_or(false) }).await {
                                 wrong(t("Couldn't save the PIN. Try again."));
                                 return;
                             }
-                            lock::disable();
+                            busy.set(true);
+                            let off = off_thread(lock::disable).await;
+                            busy.set(false);
+                            if !off {
+                                // Still on: sealed with the PIN again, as before.
+                                let _ = off_thread(|| account::rewrap(true)).await;
+                                wrong(t("This phone's keyring didn't answer, so the lock is still on. Try again."));
+                                return;
+                            }
                             win.pop();
                             done();
                         } else {
@@ -541,7 +571,7 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
                                 }
                                 // The account is sealed with the new lock's key; if that can't be done, no lock.
                                 lock::set_up(&pin) && (account::rewrap(true) || {
-                                    lock::disable();
+                                    let _ = lock::disable();
                                     false
                                 })
                             })

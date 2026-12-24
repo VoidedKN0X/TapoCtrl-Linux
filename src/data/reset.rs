@@ -62,7 +62,9 @@ pub fn run() -> bool {
         return false;
     }
     test_kill("erased");
-    lock::disable();
+    if !lock::disable() {
+        return false;
+    }
     test_kill("unlocked");
     cancel();
     true

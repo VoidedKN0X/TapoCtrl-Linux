@@ -116,6 +116,11 @@ fn inner_of(blob: &[u8]) -> Option<Vec<u8>> {
     }
 }
 
+/// Whether a saved login can still only be read with the lock's key.
+pub fn needs_lock() -> bool {
+    std::fs::read(path()).is_ok_and(|b| b.first() == Some(&VERSION_LOCKED))
+}
+
 /// Stores the account for the lock's state: sealed once more with the vault key (`locked`: call right
 /// after the lock was turned on, or after unlocking, for a file from before), or without it (call just
 /// BEFORE the lock is turned off, while its key is still there). The new file is written beside the old

@@ -223,6 +223,10 @@ pub enum PinResult {
     Ok,
     Wrong,
     LockedOut,
+    /// The keyring couldn't be asked for the pepper: nothing was checked or counted.
+    Keyring,
+    /// What the PIN is checked with is gone. The PIN isn't wrong; not counted.
+    KeyGone,
 }
 
 /// Checks `pin` (slow on purpose; call it off the main thread). Every try is counted before it's checked.
@@ -232,10 +236,16 @@ pub fn unlock_with_pin(pin: &str) -> PinResult {
         return PinResult::LockedOut;
     }
     let mut s = load();
+    let (Some(salt), Some(wrapped)) = (crypto::unb64(&s.pin_salt), crypto::unb64(&s.pin_wrapped).filter(|w| !w.is_empty())) else { return PinResult::KeyGone };
+    // The pepper first: without the keyring the PIN can't be checked, and that's not a wrong try.
+    match keys::find(keys::LOCK_PEPPER, false) {
+        Ok(Some(_)) => {}
+        Ok(None) => return PinResult::KeyGone,
+        Err(()) => return PinResult::Keyring,
+    }
     s.failed += 1;
     let fails = s.failed;
     store(&s);
-    let (Some(salt), Some(wrapped)) = (crypto::unb64(&s.pin_salt), crypto::unb64(&s.pin_wrapped)) else { return PinResult::Wrong };
     let key = derive_kek(pin, &salt).and_then(|kek| keys::open(&kek, &wrapped));
     let Some(key) = key.filter(|k| k.len() == 32) else {
         if fails >= MAX_TRIES {
@@ -360,12 +370,24 @@ pub fn close() {
     }
 }
 
-/// Turns the lock off and forgets every key. Unseal what you need first.
-pub fn disable() {
+/// Turns the lock off and forgets every key. Unseal what you need first. False: the keyring didn't
+/// answer, so the lock is still on as it was: only the mark left there would bring the lock back with
+/// no PIN that opens it, so that goes first. Blocking (it asks the keyring).
+#[must_use]
+pub fn disable() -> bool {
+    guard::ask_again();
+    if !guard::mark_clear(crate::app_id()) {
+        return false;
+    }
+    // The phone may have locked meanwhile: a login that still needs the lock's key keeps the lock on.
+    if crate::data::account::needs_lock() {
+        save_mark(&load());
+        return false;
+    }
+    MARKED.store(false, std::sync::atomic::Ordering::SeqCst);
+    let _ = std::fs::remove_file(path());
     close();
     keys::delete(keys::LOCK_BIOMETRIC);
     keys::delete(keys::LOCK_PEPPER);
-    let _ = std::fs::remove_file(path());
-    let _ = guard::mark_clear(crate::app_id());
-    MARKED.store(false, std::sync::atomic::Ordering::SeqCst);
+    true
 }
