@@ -90,6 +90,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.11" date="2026-12-24">
+      <description>
+        <p>Turning off the app lock while your phone's keyring doesn't answer now leaves the lock on and says so. Before, TapoCtrl could come back locked with no PIN that opened it, and you had to enter your Tapo account and add your devices again. A keyring that doesn't answer no longer counts as a wrong PIN either. After wrong PINs, a wait that is over no longer starts again when you open TapoCtrl again.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/TapoCtrl-Linux/releases/tag/v1.0.11</url>
+    </release>
     <release version="1.0.10" date="2026-12-24">
       <description>
         <p>A camera's picture fills the screen with one tap, with pinch to zoom; a temperature and humidity sensor shows its last 24 hours as a graph. Pull down to refresh now also works when your devices fit on one screen.</p>

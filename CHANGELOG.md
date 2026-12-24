@@ -4,6 +4,10 @@ What changed in each release of TapoCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.TapoCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.11 (2026-12-24)
+
+Turning off the app lock while your phone's keyring doesn't answer now leaves the lock on and says so. Before, TapoCtrl could come back locked with no PIN that opened it, and you had to enter your Tapo account and add your devices again. A keyring that doesn't answer no longer counts as a wrong PIN either. After wrong PINs, a wait that is over no longer starts again when you open TapoCtrl again.
+
 ## v1.0.10 (2026-12-24)
 
 a camera's picture fills the screen with one tap, with pinch to zoom; a temperature and humidity sensor shows its last 24 hours as a graph. Pull down to refresh now also works when your devices fit on one screen.
