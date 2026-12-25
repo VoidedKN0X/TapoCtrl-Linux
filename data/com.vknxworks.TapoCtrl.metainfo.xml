@@ -90,6 +90,15 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.12" date="2026-12-25">
+      <description>
+        <p>A list of devices, settings, the Tapo account or the app lock's state that couldn't be read is no longer taken for empty and written over. It's kept aside and you're told once.</p>
+        <p>When the phone's keyring doesn't answer or the storage is full, TapoCtrl says that something isn't saved or removed yet, and saves it as soon as that works. Before, a device added at such a moment could be gone after closing the app.</p>
+        <p>The PIN keys no longer move when the text above them changes or goes.</p>
+        <p>A short vibration for PIN keys, switches and another tab, and a firmer one for a wrong PIN. It follows the phone's own feedback setting and makes no sound.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/TapoCtrl-Linux/releases/tag/v1.0.12</url>
+    </release>
     <release version="1.0.11" date="2026-12-24">
       <description>
         <p>Turning off the app lock while your phone's keyring doesn't answer now leaves the lock on and says so. Before, TapoCtrl could come back locked with no PIN that opened it, and you had to enter your Tapo account and add your devices again. A keyring that doesn't answer no longer counts as a wrong PIN either. After wrong PINs, a wait that is over no longer starts again when you open TapoCtrl again.</p>

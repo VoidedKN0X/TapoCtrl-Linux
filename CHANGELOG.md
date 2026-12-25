@@ -4,6 +4,14 @@ What changed in each release of TapoCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.TapoCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.12 (2026-12-25)
+
+a list of devices, settings, the Tapo account or the app lock's state that couldn't be read is no longer taken for empty and written over. It's kept aside and you're told once.
+**Fixed:** when the phone's keyring doesn't answer or the storage is full, TapoCtrl says that something isn't saved or removed yet, and saves it as soon as that works. Before, a device added at such a moment could be gone after closing the app.
+**Fixed:** the PIN keys no longer move when the text above them changes or goes.
+**New:** a short vibration for PIN keys, switches and another tab, and a firmer one for a wrong PIN. It follows the phone's own feedback setting and makes no sound.
+Seen on a Fairphone 6 with made-up devices: an update from 1.0.11 with a PIN, damaged files, a keyring that was silent and then answered, adding a camera with a test picture, and its picture before and after leaving the app. Not tried: real Tapo devices, a full storage, and feeling the vibrations.
+
 ## v1.0.11 (2026-12-24)
 
 Turning off the app lock while your phone's keyring doesn't answer now leaves the lock on and says so. Before, TapoCtrl could come back locked with no PIN that opened it, and you had to enter your Tapo account and add your devices again. A keyring that doesn't answer no longer counts as a wrong PIN either. After wrong PINs, a wait that is over no longer starts again when you open TapoCtrl again.
