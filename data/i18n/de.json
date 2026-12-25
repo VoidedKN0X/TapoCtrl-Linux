@@ -387,5 +387,7 @@
 "Not saved yet: this phone's storage may be full. TapoCtrl keeps trying.": "Noch nicht gespeichert: Der Speicher ist vielleicht voll. TapoCtrl versucht es weiter.",
 "Not saved yet: the keyring doesn't answer. TapoCtrl keeps trying.": "Noch nicht gespeichert: Der Schlüsselbund antwortet nicht. TapoCtrl versucht es weiter.",
 "Not removed: this couldn't be saved. Is this phone's storage full?": "Nicht entfernt: Das konnte nicht gespeichert werden. Ist der Speicher voll?",
-"Not removed: this phone's keyring doesn't answer. Try again later.": "Nicht entfernt: Der Schlüsselbund antwortet nicht. Versuche es später noch einmal."
+"Not removed: this phone's keyring doesn't answer. Try again later.": "Nicht entfernt: Der Schlüsselbund antwortet nicht. Versuche es später noch einmal.",
+"Nothing was exported": "Es wurde nichts exportiert",
+"Your device list can't be opened right now, so it would be missing in the file. Try again in a moment; if this keeps happening, restart the phone.": "Deine Geräteliste lässt sich gerade nicht öffnen und würde in der Datei fehlen. Versuche es gleich noch einmal; passiert das weiterhin, starte das Telefon neu."
 }

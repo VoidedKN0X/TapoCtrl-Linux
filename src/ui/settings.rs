@@ -211,6 +211,11 @@ fn file_group(win: &Window) -> gtk::Box {
     let g = Group::new(Some(t("Settings file"))).with_footer(t("The file holds TapoCtrl's settings and your device list (addresses, names, models, MAC addresses and rooms), never your Tapo account and nothing of the app lock. It isn't encrypted, so keep it somewhere private. Importing adds devices you don't have yet and takes rooms from the file; it can turn on Hide in screenshots and Hide in recent apps and shorten the lock time, but never turns them off or makes the lock wait longer."));
     let w = win.clone();
     g.add(&widgets::nav_row(t("Export settings"), Some(t("Save settings and device list to a file you choose")), Some("document-save-symbolic"), move || {
+        // (The list is empty then, which it isn't: a file without your devices would say nothing about it.)
+        if devices::unreadable() || !devices::loaded() {
+            widgets::message(&w, t("Nothing was exported"), t("Your device list can't be opened right now, so it would be missing in the file. Try again in a moment; if this keeps happening, restart the phone."));
+            return;
+        }
         let day = gtk::glib::DateTime::now_local().ok().and_then(|d| d.format("%Y-%m-%d").ok()).map(|s| s.to_string()).unwrap_or_default();
         let d = gtk::FileDialog::builder().title(t("Export settings")).initial_name(format!("tapoctrl-settings-{day}.json")).build();
         lock_ui::expect_return();

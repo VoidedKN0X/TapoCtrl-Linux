@@ -387,5 +387,7 @@
 "Not saved yet: this phone's storage may be full. TapoCtrl keeps trying.": "Pas encore enregistré : la mémoire est peut-être pleine. TapoCtrl réessaie.",
 "Not saved yet: the keyring doesn't answer. TapoCtrl keeps trying.": "Pas encore enregistré : le trousseau ne répond pas. TapoCtrl réessaie.",
 "Not removed: this couldn't be saved. Is this phone's storage full?": "Non supprimé : l'enregistrement a échoué. La mémoire est-elle pleine ?",
-"Not removed: this phone's keyring doesn't answer. Try again later.": "Non supprimé : le trousseau ne répond pas. Réessayez plus tard."
+"Not removed: this phone's keyring doesn't answer. Try again later.": "Non supprimé : le trousseau ne répond pas. Réessayez plus tard.",
+"Nothing was exported": "Rien n'a été exporté",
+"Your device list can't be opened right now, so it would be missing in the file. Try again in a moment; if this keeps happening, restart the phone.": "Votre liste d'appareils ne peut pas être ouverte pour l'instant et manquerait donc dans le fichier. Réessayez dans un instant ; si cela continue, redémarrez le téléphone."
 }
