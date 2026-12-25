@@ -25,7 +25,7 @@ Everything TapoCtrl for Android does, on a Linux phone:
   again by their MAC address; a plug or bulb only moves to its new address after it proves there, with
   your account over KLAP, that it is the same device (cameras are checked by their certificate).
 - **Works with Tailscale and other VPNs:** **Scan network** still finds your Wi-Fi with a VPN on, and
-  **Scan a network range** scans a range you type (such as `192.168.1.0/24`, at most a /22, private
+  **Scan a network range** scans a range you type (such as `192.168.0.0/24`, at most a /22, private
   ranges only) address by address through the VPN, with progress and **Stop**.
 - **Lights:** brightness, colour temperature, hue and saturation on colour bulbs and light strips, the
   presets saved on the light, a strip's 17 built-in effects and a colour bulb's Party and Relax.

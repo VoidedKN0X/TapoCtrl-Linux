@@ -222,11 +222,11 @@ fn scan_wifi(s: &Rc<Screen>) {
     }
 }
 
-/// Asks for the range to scan, such as 192.168.1.0/24, and checks it (private, at most a /22).
+/// Asks for the range to scan, such as 192.168.0.0/24, and checks it (private, at most a /22).
 fn range_dialog(s: &Rc<Screen>) {
     let p = prefs::load();
     let initial = if p.scan_range.is_empty() { local::wifi_address().map(|me| { let o = me.octets(); format!("{}.{}.{}.0/24", o[0], o[1], o[2]) }).unwrap_or_default() } else { p.scan_range };
-    let d = adw::AlertDialog::new(Some(t("Scan a network range")), Some(t("Type the network your Tapo devices are on, such as 192.168.1.0/24 (at most a /22, 1022 addresses; private ranges only). Away from home this works only through a VPN with a route to that network, such as a Tailscale subnet route. TP-Link's discovery broadcast doesn't cross a VPN, so TapoCtrl asks each address on its own; that takes a little longer.")));
+    let d = adw::AlertDialog::new(Some(t("Scan a network range")), Some(t("Type the network your Tapo devices are on, such as 192.168.0.0/24 (at most a /22, 1022 addresses; private ranges only). Away from home this works only through a VPN with a route to that network, such as a Tailscale subnet route. TP-Link's discovery broadcast doesn't cross a VPN, so TapoCtrl asks each address on its own; that takes a little longer.")));
     let entry = adw::EntryRow::builder().title(t("Network range")).text(&initial).build();
     let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).build();
     list.append(&entry);
@@ -245,7 +245,7 @@ fn range_dialog(s: &Rc<Screen>) {
             let (msg, err) = match &parsed {
                 Parsed::Ok(r) => (f("{a0} addresses", &[("a0", &r.size())]), false),
                 Parsed::Invalid if text.trim().is_empty() => (String::new(), false),
-                Parsed::Invalid => (t("Type a range as address/prefix, such as 192.168.1.0/24.").into(), true),
+                Parsed::Invalid => (t("Type a range as address/prefix, such as 192.168.0.0/24.").into(), true),
                 Parsed::TooLarge => (t("That range is too large: at most a /22 (1022 addresses), such as 192.168.0.0/22.").into(), true),
                 Parsed::NotPrivate => (t("Only private ranges: 10.x.x.x, 172.16–31.x.x, 192.168.x.x or 100.64–127.x.x.").into(), true),
             };
@@ -303,7 +303,7 @@ fn render_scan(s: &Rc<Screen>) {
     let r = if scanning { widgets::row(t("Scan network"), Some(&sub), Some("network-wireless-symbolic")) } else { widgets::nav_row(t("Scan network"), Some(&sub), Some("network-wireless-symbolic"), move || scan_wifi(&s2)) };
     g.add(&r);
     let p = prefs::load();
-    let rsub = if p.scan_range.is_empty() { t("For a network you reach through a VPN, such as 192.168.1.0/24").to_string() } else { f("Last range: {a0}", &[("a0", &p.scan_range)]) };
+    let rsub = if p.scan_range.is_empty() { t("For a network you reach through a VPN, such as 192.168.0.0/24").to_string() } else { f("Last range: {a0}", &[("a0", &p.scan_range)]) };
     let s2 = s.clone();
     let r = if scanning { widgets::row(t("Scan a network range"), Some(&rsub), Some("network-wired-symbolic")) } else { widgets::nav_row(t("Scan a network range"), Some(&rsub), Some("network-wired-symbolic"), move || range_dialog(&s2)) };
     g.add(&r);

@@ -15,7 +15,7 @@ pub fn test_loopback() -> bool {
     crate::test_env("TAPOCTRL_TEST_LOOPBACK").as_deref() == Ok("1")
 }
 
-/// A private IPv4 address from text such as "192.168.1.20", or None for anything else.
+/// A private IPv4 address from text such as "192.168.0.20", or None for anything else.
 pub fn parse(text: &str) -> Option<Ipv4Addr> {
     let t = text.trim();
     let parts: Vec<&str> = t.split('.').collect();
@@ -73,10 +73,10 @@ mod tests {
 
     #[test]
     fn lan_only() {
-        for ok in ["192.168.1.20", "10.0.0.5", "172.16.4.1", "169.254.10.10", "100.100.1.2"] {
+        for ok in ["192.168.0.20", "10.0.0.5", "172.16.4.1", "169.254.10.10", "100.100.1.2"] {
             assert!(parse(ok).is_some(), "{ok}");
         }
-        for bad in ["172.32.0.1", "8.8.8.8", "example.com", "192.168.1.256", "1.2.3", "127.0.0.1", "100.128.0.1"] {
+        for bad in ["172.32.0.1", "8.8.8.8", "example.com", "192.168.0.256", "1.2.3", "127.0.0.1", "100.128.0.1"] {
             assert!(parse(bad).is_none(), "{bad}");
         }
         assert!(is_private(&"fe80::1".parse().unwrap()));
