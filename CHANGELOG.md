@@ -4,6 +4,12 @@ What changed in each release of TapoCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.TapoCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.13 (2026-12-25)
+
+Export settings could write a file without your devices while the device list couldn't be opened, for example when the phone's keyring didn't answer. Now nothing is exported then, and the app says why. If you exported a settings file while your devices weren't showing, make a new one.
+
+Seen on a Fairphone 6 with made-up devices and a silent keyring. Not tried in this version: an export that goes through. Not tested: real Tapo devices.
+
 ## v1.0.12 (2026-12-25)
 
 a list of devices, settings, the Tapo account or the app lock's state that couldn't be read is no longer taken for empty and written over. It's kept aside and you're told once.
