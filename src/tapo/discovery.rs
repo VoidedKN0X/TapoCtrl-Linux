@@ -251,12 +251,12 @@ mod tests {
         let json = r#"{"result":{"device_type":"SMART.TAPOPLUG","device_model":"P110(EU)","ip":"8.8.8.8","mac":"AA-BB-CC-DD-EE-FF","mgt_encrypt_schm":{"encrypt_type":"KLAP","http_port":80,"lv":2}},"error_code":0}"#;
         let mut data = vec![0u8; 16];
         data.extend(json.as_bytes());
-        let f = parse_reply(&data, "192.168.1.30").unwrap();
-        assert_eq!(f.ip, "192.168.1.30");
+        let f = parse_reply(&data, "192.0.2.30").unwrap();
+        assert_eq!(f.ip, "192.0.2.30");
         assert_eq!(f.model.as_deref(), Some("P110(EU)"));
         assert_eq!(f.login_version, Some(2));
         assert!(!f.legacy() && !f.camera());
-        assert!(parse_reply(&[0u8; 10], "192.168.1.30").is_none());
+        assert!(parse_reply(&[0u8; 10], "192.0.2.30").is_none());
         assert_eq!(subnet(Ipv4Addr::new(192, 168, 1, 7)).len(), 253);
     }
 }

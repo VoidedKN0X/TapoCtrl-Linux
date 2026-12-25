@@ -26,7 +26,10 @@ pub fn open(win: &Window) {
         let forget = widgets::button_row(t("Forget account"), None, Some("user-trash-symbolic"), move || {
             let (w2, p3) = (w.clone(), p2.clone());
             widgets::confirm(&w, t("Forget your Tapo account?"), Some(t("TapoCtrl deletes the saved hashes and their key. Your devices keep working, but TapoCtrl can't control them until you enter the account again.")), t("Forget account"), true, move || {
-                account::clear();
+                if !account::clear() {
+                    w2.toast(t("This couldn't be saved. Is this phone's storage full?"));
+                    return;
+                }
                 devices::reset_sessions();
                 w2.close_page(&p3);
             });

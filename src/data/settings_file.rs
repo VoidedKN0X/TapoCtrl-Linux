@@ -184,7 +184,7 @@ mod tests {
     #[test]
     fn round_trip_and_rules() {
         let p = Prefs { tariff: "0.30".into(), hide_screenshots: true, lock_timeout: "MINUTE_1".into(), ..Default::default() };
-        let devs = vec![SavedDevice { id: "a".into(), ip: "192.168.1.5".into(), name: "Lamp".into(), protocol: "passthrough".into(), cert_sha256: "SECRET".into(), ..Default::default() }];
+        let devs = vec![SavedDevice { id: "a".into(), ip: "192.168.0.10".into(), name: "Lamp".into(), protocol: "passthrough".into(), cert_sha256: "SECRET".into(), ..Default::default() }];
         let text = export(&p, &devs, "1.0.0", "2026-12-14T10:00:00");
         assert!(!text.contains("SECRET") && !text.contains("passthrough"));
         let f = parse(&text).unwrap();

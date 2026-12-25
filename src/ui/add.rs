@@ -137,8 +137,7 @@ fn confirm_picture(win: &Window, d: &devices::SavedDevice) {
         // The picture stops with the dialog.
         let _keep_alive_until_now = &live;
         if r == "remove" {
-            devices::remove(&id);
-            w.toast(t("Camera removed"));
+            w.toast(if devices::remove(&id) { t("Camera removed") } else { devices::not_removed() });
         }
     });
     dlg.present(Some(win.widget()));

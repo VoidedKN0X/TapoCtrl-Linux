@@ -257,10 +257,11 @@ fn file_group(win: &Window) -> gtk::Box {
             widgets::confirm(&w2, t("Import settings?"), Some(&f("From a file made on {a0}. This will change:\n\n{a1}", &[("a0", &created), ("a1", &list.join("\n"))])), t("Import"), false, move || {
                 let p = prefs::update(|p| *p = settings_file::applied(&f2, p));
                 crate::theme::apply(p.theme_key());
-                if f2.devices.as_ref().is_some_and(|d| !d.is_empty()) {
-                    devices::save(|l| settings_file::merge(&f2, &l, devices::new_id).0);
+                let saved = f2.devices.as_ref().is_none_or(|d| d.is_empty()) || devices::save(|l| settings_file::merge(&f2, &l, devices::new_id).0);
+                // (Not saved: that is said already.)
+                if saved {
+                    w3.toast(t("Settings imported"));
                 }
-                w3.toast(t("Settings imported"));
                 if let Some(page) = w3.nav().find_page("settings") {
                     page.emit_by_name::<()>("showing", &[]);
                 }

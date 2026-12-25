@@ -374,5 +374,18 @@
 "{a0} over the last 24 hours: from {a1} to {a2}. Tap the graph for the value at a moment.": "{a0} in den letzten 24 Stunden: von {a1} bis {a2}. Tippe auf das Diagramm für den Wert zu einem Zeitpunkt.",
 "This phone's keyring didn't answer, so the lock is still on. Try again.": "Der Schlüsselbund dieses Telefons hat nicht geantwortet, daher ist die Sperre noch an. Versuche es erneut.",
 "What this phone kept to check your PIN with is gone, so no PIN can be checked. Your PIN isn't wrong. \"Forgot PIN?\" starts over.": "Was dieses Telefon zum Prüfen deiner PIN aufbewahrt hat, ist weg, daher kann keine PIN mehr geprüft werden. Deine PIN ist nicht falsch. Mit „PIN vergessen?“ fängst du neu an.",
-"This phone's keyring didn't answer, so the PIN couldn't be checked. Try again.": "Der Schlüsselbund dieses Telefons hat nicht geantwortet, daher konnte die PIN nicht geprüft werden. Versuche es erneut."
+"This phone's keyring didn't answer, so the PIN couldn't be checked. Try again.": "Der Schlüsselbund dieses Telefons hat nicht geantwortet, daher konnte die PIN nicht geprüft werden. Versuche es erneut.",
+"Waiting for the keyring": "Warten auf den Schlüsselbund",
+"It isn't clear whether the app lock is on, because its file couldn't be read. This phone's keyring knows, and TapoCtrl goes on by itself as soon as it answers.": "Es ist unklar, ob die App-Sperre an ist, weil ihre Datei nicht gelesen werden konnte. Der Schlüsselbund dieses Telefons weiß es, und TapoCtrl macht von selbst weiter, sobald er antwortet.",
+"Unlocked, but this couldn't be saved. Is this phone's storage full?": "Entsperrt, aber das konnte nicht gespeichert werden. Ist der Speicher dieses Telefons voll?",
+"Something saved couldn't be read": "Etwas Gespeichertes konnte nicht gelesen werden",
+"What couldn't be read was not deleted.": "Was nicht gelesen werden konnte, wurde nicht gelöscht.",
+"App lock: what it saved was damaged, so the lock is off now. Set a PIN again, and sign in again where the app asks for it.": "App-Sperre: Was sie gespeichert hatte, war beschädigt, deshalb ist die Sperre jetzt aus. Lege wieder eine PIN fest und melde dich erneut an, wo die App danach fragt.",
+"Settings: some are back to what they were at the start. Check them.": "Einstellungen: Einige sind wieder wie am Anfang. Prüfe sie.",
+"Devices: some may be missing. Add them again.": "Geräte: Einige können fehlen. Füge sie erneut hinzu.",
+"This couldn't be saved. Is this phone's storage full?": "Das konnte nicht gespeichert werden. Ist der Speicher dieses Telefons voll?",
+"Not saved yet: this phone's storage may be full. TapoCtrl keeps trying.": "Noch nicht gespeichert: Der Speicher ist vielleicht voll. TapoCtrl versucht es weiter.",
+"Not saved yet: the keyring doesn't answer. TapoCtrl keeps trying.": "Noch nicht gespeichert: Der Schlüsselbund antwortet nicht. TapoCtrl versucht es weiter.",
+"Not removed: this couldn't be saved. Is this phone's storage full?": "Nicht entfernt: Das konnte nicht gespeichert werden. Ist der Speicher voll?",
+"Not removed: this phone's keyring doesn't answer. Try again later.": "Nicht entfernt: Der Schlüsselbund antwortet nicht. Versuche es später noch einmal."
 }

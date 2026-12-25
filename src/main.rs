@@ -3,7 +3,9 @@
 //! the Tapo app and without TP-Link's cloud, on GTK4/libadwaita.
 
 mod data;
+mod haptic;
 mod i18n;
+mod intact;
 mod net;
 mod rt;
 mod tapo;
@@ -45,6 +47,8 @@ pub fn test_env_os(name: &str) -> Option<std::ffi::OsString> {
 fn main() -> gtk::glib::ExitCode {
     data::guard::harden_process();
     let _ = rt::rt();
+    // How the lock's file is, before anything is written.
+    data::lock::init();
     // "Forgot PIN?" that was cut off is finished before anything shows.
     if data::reset::pending() {
         data::reset::run();
@@ -52,11 +56,8 @@ fn main() -> gtk::glib::ExitCode {
     // The app lock's state in the keyring and in the app's files are brought in line, off the start
     // path (it asks the keyring). A lock that was taken off by deleting a file comes back on.
     std::thread::spawn(|| {
-        if data::lock::reconcile() {
-            gtk::glib::MainContext::default().invoke(|| {
-                ui::lock::on_foreground();
-            });
-        }
+        let turned_on = data::lock::reconcile();
+        gtk::glib::MainContext::default().invoke(move || ui::lock::settled(turned_on));
     });
     gio::resources_register_include!("tapoctrl.gresource").expect("bundled resources");
     let app = adw::Application::builder().application_id(app_id()).build();

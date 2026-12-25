@@ -28,7 +28,8 @@ impl Window {
         toasts.set_child(Some(&nav));
         let overlay = gtk::Overlay::new();
         overlay.set_child(Some(&toasts));
-        let win = adw::ApplicationWindow::builder().application(app).title("TapoCtrl").default_width(400).default_height(800).width_request(360).height_request(294).content(&overlay).build();
+        let win = adw::ApplicationWindow::builder().application(app).title("TapoCtrl").default_width(400).default_height(800).width_request(360).height_request(294).build();
+        crate::ui::cover::install(&win, &overlay);
         crate::rt::watch_touch(&win);
         win.connect_is_active_notify(|w| {
             crate::debug(if w.is_active() { "window active" } else { "window inactive" });
@@ -63,6 +64,8 @@ impl Window {
         CURRENT.with(|c| c.borrow().clone())
     }
     pub fn present(&self) {
+        // Locked before it's on the screen again, not once it is.
+        crate::ui::lock::before_showing();
         self.0.win.present();
     }
     pub fn widget(&self) -> &adw::ApplicationWindow {
@@ -94,7 +97,7 @@ impl Window {
         let toast = adw::Toast::new("");
         // Fewer characters a line when the text is large, or the message is measured wider than the
         // screen, too low for its lines, and the first and last line are cut off.
-        let chars = (34.0 * 98304.0 / gtk::Settings::default().map_or(98304, |s| s.gtk_xft_dpi()).max(98304) as f64) as i32;
+        let chars = (30.0 * 98304.0 / gtk::Settings::default().map_or(98304, |s| s.gtk_xft_dpi()).max(98304) as f64) as i32;
         let label = gtk::Label::builder().label(t).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).max_width_chars(chars).justify(gtk::Justification::Center).build();
         toast.set_custom_title(Some(&label));
         toast.set_timeout(4);
@@ -107,6 +110,14 @@ impl Window {
         if crate::data::lock::enabled() && !crate::data::lock::is_open() {
             crate::ui::lock::lock_screen(self);
         }
+        // The list is read in the background; then it is known what couldn't be read.
+        let w = self.clone();
+        crate::rt::spawn_local(async move {
+            while !crate::data::devices::loaded() {
+                gtk::glib::timeout_future(std::time::Duration::from_millis(500)).await;
+            }
+            tell_unreadable(w.widget());
+        });
     }
 
     /// Pops `page` if it's on the stack.
@@ -117,4 +128,17 @@ impl Window {
             self.0.nav.pop_to_page(&prev);
         }
     }
+}
+
+/// Says once what of the app's own files couldn't be read.
+pub fn tell_unreadable(win: &impl IsA<gtk::Widget>) {
+    // Behind the app lock the note stays where it is: unlocking calls this again.
+    if win.as_ref().downcast_ref::<adw::ApplicationWindow>().is_some_and(crate::ui::cover::shown) {
+        return;
+    }
+    crate::ui::unreadable::tell(win, &[
+        (crate::data::devices::path(), crate::i18n::t("Devices: some may be missing. Add them again.")),
+        (crate::data::prefs::path(), crate::i18n::t("Settings: some are back to what they were at the start. Check them.")),
+        (crate::data::lock::lost_file(), crate::i18n::t("App lock: what it saved was damaged, so the lock is off now. Set a PIN again, and sign in again where the app asks for it.")),
+    ]);
 }

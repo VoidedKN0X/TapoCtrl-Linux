@@ -496,7 +496,7 @@ fn content(win: &Window, id: &str, page: &adw::NavigationPage) -> gtk::Box {
     rename.set_sensitive(info.is_some());
     g.add(&rename);
     let (w, idc) = (win.clone(), id.to_string());
-    g.add(&widgets::nav_row(t("Device info"), Some(t("Model, firmware, MAC address and signal")), Some("dialog-information-symbolic"), move || crate::ui::info::open(&w, &idc)));
+    g.add(&widgets::nav_row(t("Device info"), Some(t("Model, firmware, MAC address and signal")), Some("help-about-symbolic"), move || crate::ui::info::open(&w, &idc)));
     let (w, idc) = (win.clone(), id.to_string());
     let fw_sub = info.as_ref().and_then(|i| i.fw_version.clone()).map(|v| f("Version {a0}", &[("a0", &v)]));
     g.add(&widgets::nav_row(t("Firmware update"), fw_sub.as_deref(), Some("software-update-available-symbolic"), move || crate::ui::firmware::open(&w, &idc)));
@@ -511,7 +511,10 @@ pub fn remove_row(win: &Window, id: &str) -> adw::ActionRow {
     let r = widgets::button_row(t("Remove from TapoCtrl"), Some(t("The device itself isn't reset")), Some("user-trash-symbolic"), move || {
         let (w2, idc) = (w.clone(), idc.clone());
         widgets::confirm(&w, t("Remove this device?"), Some(t("TapoCtrl stops showing it. The device keeps its settings and stays on your Wi-Fi; you can add it again any time.")), t("Remove from TapoCtrl"), true, move || {
-            devices::remove(&idc);
+            if !devices::remove(&idc) {
+                w2.toast(devices::not_removed());
+                return;
+            }
             w2.nav().pop_to_tag("home");
         });
     });

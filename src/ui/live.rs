@@ -303,8 +303,12 @@ impl Live {
         };
         let l = look.clone();
         me.root.connect_map(move |_| l());
+        // (A moment later: while this signal runs, the page still counts as mapped.)
         let l = look.clone();
-        me.root.connect_unmap(move |_| l());
+        me.root.connect_unmap(move |_| {
+            let l = l.clone();
+            glib::idle_add_local_once(l);
+        });
         let l = look.clone();
         let handler = win.widget().connect_is_active_notify(move |_| l());
         let (ww, handler) = (win.widget().downgrade(), RefCell::new(Some(handler)));
@@ -382,7 +386,7 @@ impl Live {
         v.root.connect_unmap(move |_| {
             if let Some(me) = w.upgrade() {
                 me.win.widget().unfullscreen();
-                me.look();
+                glib::idle_add_local_once(move || me.look());
             }
         });
         let w = Rc::downgrade(self);

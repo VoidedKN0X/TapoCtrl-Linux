@@ -20,6 +20,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::data::{account, keys, prefs};
+use crate::i18n::t;
 use crate::net::{http, lan};
 use crate::rt;
 use crate::tapo::camera::{self, CameraClient, CameraStatus};
@@ -151,7 +152,7 @@ static SNAPSHOT: Mutex<Vec<SavedDevice>> = Mutex::new(Vec::new());
 static CLIENTS: Mutex<Option<HashMap<String, Arc<SmartClient>>>> = Mutex::new(None);
 static CAMERAS: Mutex<Option<HashMap<String, Arc<CameraClient>>>> = Mutex::new(None);
 
-fn path() -> std::path::PathBuf {
+pub fn path() -> std::path::PathBuf {
     prefs::data_dir().join("devices.json")
 }
 
@@ -221,6 +222,22 @@ fn set_state(id: &str, f: impl FnOnce(&mut DeviceState)) {
     }
 }
 
+/// The stored text, as it is on the phone.
+enum Raw {
+    Missing,
+    /// It is there, but can't be read, or is no text at all.
+    Unreadable,
+    Text(String),
+}
+
+fn read_raw() -> Raw {
+    match crate::intact::bytes(&path()) {
+        Ok(None) => Raw::Missing,
+        Ok(Some(b)) => String::from_utf8(b).map_or(Raw::Unreadable, Raw::Text),
+        Err(_) => Raw::Unreadable,
+    }
+}
+
 /// What a stored text holds: the list, or None when it's sealed and can't be opened.
 fn read_text(raw: &str, key: Option<[u8; 32]>) -> Option<Vec<SavedDevice>> {
     let plain = if let Some(body) = raw.strip_prefix(PREFIX) {
@@ -229,20 +246,69 @@ fn read_text(raw: &str, key: Option<[u8; 32]>) -> Option<Vec<SavedDevice>> {
     } else {
         raw.to_string()
     };
-    Some(serde_json::from_str::<Vec<SavedDevice>>(&plain).unwrap_or_default())
+    let mut list = crate::intact::parse::<Vec<SavedDevice>>(&path(), plain.as_bytes()).0;
+    // (Of a damaged row there may be too little left to be a device.)
+    list.retain(|d| !d.id.is_empty() && !d.ip.is_empty());
+    Some(list)
 }
 
-/// `plain` as it goes to disk: sealed when there's a data key (checked by opening it again).
-fn seal_text(plain: &str) -> String {
+/// `plain` as it goes to disk: sealed (checked by opening it again). None without a key: then nothing is
+/// written, and never unencrypted.
+fn seal_text(plain: &str, key: Option<[u8; 32]>) -> Option<String> {
+    let k = key?;
+    let text = format!("{PREFIX}{}", crypto::b64(&keys::seal(&k, plain.as_bytes())));
+    (keys::open(&k, &crypto::unb64(text.strip_prefix(PREFIX)?)?).as_deref() == Some(plain.as_bytes())).then_some(text)
+}
+
+/// Only a key that is in memory: the main thread doesn't wait for the keyring.
+fn key_at_hand() -> Option<[u8; 32]> {
+    keys::cached(keys::DATA).then(|| keys::get(keys::DATA, false)).flatten()
+}
+
+thread_local! {
+    /// The list isn't on disk, and [save_later] is at it.
+    static SAVING_LATER: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// What to say when the list couldn't be written now, but is as soon as that works.
+fn not_saved() -> &'static str {
     if keys::cached(keys::DATA) {
-        if let Some(k) = keys::get(keys::DATA, false) {
-            let text = format!("{PREFIX}{}", crypto::b64(&keys::seal(&k, plain.as_bytes())));
-            if read_text(&text, Some(k)).is_some() {
-                return text;
-            }
-        }
+        t("Not saved yet: this phone's storage may be full. TapoCtrl keeps trying.")
+    } else {
+        t("Not saved yet: the keyring doesn't answer. TapoCtrl keeps trying.")
     }
-    plain.to_string()
+}
+
+/// What to say when [remove] said no.
+pub fn not_removed() -> &'static str {
+    if keys::cached(keys::DATA) {
+        t("Not removed: this couldn't be saved. Is this phone's storage full?")
+    } else {
+        t("Not removed: this phone's keyring doesn't answer. Try again later.")
+    }
+}
+
+/// The keyring didn't answer, or the disk is full: the list is written as soon as it can be. You're told once.
+fn save_later() {
+    if SAVING_LATER.with(|c| c.replace(true)) {
+        return;
+    }
+    if let Some(w) = crate::ui::window::Window::current() {
+        w.toast(not_saved());
+    }
+    rt::spawn_local(async {
+        let mut wait = 5;
+        loop {
+            let key = blocking(|| keys::get(keys::DATA, true)).await;
+            // (A list that turned out to be unreadable is never written over.)
+            if unreadable() || (key.is_some() && write(&devices())) {
+                break;
+            }
+            gtk::glib::timeout_future_seconds(wait).await;
+            wait = (wait * 2).min(600);
+        }
+        SAVING_LATER.with(|c| c.set(false));
+    });
 }
 
 /// Reads the list at start: the key first, off the main thread (made at the first start), then the list.
@@ -250,12 +316,13 @@ pub fn start() {
     rt::spawn_local(async {
         let (raw, key) = blocking(|| {
             let key = keys::get(keys::DATA, true);
-            (std::fs::read_to_string(path()).ok(), key)
+            (read_raw(), key)
         })
         .await;
         match raw {
-            None => publish(vec![], false),
-            Some(raw) => match read_text(&raw, key) {
+            Raw::Missing => publish(vec![], false),
+            Raw::Unreadable => publish(vec![], true),
+            Raw::Text(raw) => match read_text(&raw, key) {
                 Some(list) => {
                     publish(list.clone(), false);
                     // A list from before encryption: replaced by its encrypted copy.
@@ -330,11 +397,17 @@ pub fn retry() {
     rt::spawn_local(async {
         let (raw, key) = blocking(|| {
             keys::forget(keys::DATA);
-            (std::fs::read_to_string(path()).ok(), keys::get(keys::DATA, false))
+            (read_raw(), keys::get(keys::DATA, false))
         })
         .await;
-        if let Some(list) = raw.and_then(|r| read_text(&r, key)) {
-            publish(list, false);
+        match raw {
+            Raw::Missing => publish(vec![], false),
+            Raw::Unreadable => {}
+            Raw::Text(r) => {
+                if let Some(list) = read_text(&r, key) {
+                    publish(list, false);
+                }
+            }
         }
     });
 }
@@ -347,7 +420,11 @@ pub async fn start_empty(keep: bool) {
     }
     let p = path();
     if keep {
-        let _ = std::fs::rename(&p, p.with_extension("json.unreadable"));
+        // (An earlier one stays.)
+        let aside = (1..).map(|n| p.with_extension(if n == 1 { "json.unreadable".to_string() } else { format!("json.unreadable-{n}") })).find(|a| !a.exists());
+        if !aside.is_some_and(|a| std::fs::rename(&p, a).is_ok()) {
+            return;
+        }
     } else {
         let _ = std::fs::remove_file(&p);
     }
@@ -361,20 +438,23 @@ pub async fn start_empty(keep: bool) {
     publish(vec![], false);
 }
 
-fn write(list: &[SavedDevice]) {
-    if let Ok(j) = serde_json::to_string(list) {
-        let _ = prefs::write_atomic(&path(), seal_text(&j).as_bytes());
-    }
+fn write(list: &[SavedDevice]) -> bool {
+    serde_json::to_string(list).ok().and_then(|j| seal_text(&j, key_at_hand())).is_some_and(|t| prefs::write_atomic(&path(), t.as_bytes()).is_ok())
 }
 
-/// Changes the saved list. Never over a list that couldn't be opened.
-pub fn save(f: impl FnOnce(Vec<SavedDevice>) -> Vec<SavedDevice>) {
+/// Changes the saved list. Never over a list that couldn't be opened. False: it isn't on disk (it counts until
+/// TapoCtrl closes).
+pub fn save(f: impl FnOnce(Vec<SavedDevice>) -> Vec<SavedDevice>) -> bool {
     if unreadable() || !loaded() {
-        return;
+        return false;
     }
     let next = f(devices());
-    write(&next);
+    let ok = write(&next);
     publish(next, false);
+    if !ok {
+        save_later();
+    }
+    ok
 }
 
 pub fn new_id() -> String {
@@ -565,11 +645,19 @@ pub async fn add_camera(ip: &str, fingerprint: &str, hint: Option<Found>) -> Add
     AddResult::Added(d)
 }
 
-pub fn remove(id: &str) {
-    let id2 = id.to_string();
-    save(|l| l.into_iter().filter(|d| d.id != id2).collect());
+/// False: not on disk (full), so the device is still in the list.
+pub fn remove(id: &str) -> bool {
+    if unreadable() || !loaded() {
+        return false;
+    }
+    let next: Vec<_> = devices().into_iter().filter(|d| d.id != id).collect();
+    if !write(&next) {
+        return false;
+    }
+    publish(next, false);
     STORE.with(|s| s.borrow_mut().states.remove(id));
     notify();
+    true
 }
 
 /// "Forgot PIN?": the list goes too, even one that couldn't be opened.
@@ -1055,8 +1143,16 @@ mod tests {
     use super::*;
 
     #[test]
+    fn without_a_key_nothing_goes_to_disk() {
+        assert!(seal_text("[]", None).is_none());
+        let t = seal_text(r#"[{"id":"1","ip":"192.0.2.1"}]"#, Some([7; 32])).unwrap();
+        assert!(t.starts_with(PREFIX) && !t.contains("192.0.2.1"));
+        assert_eq!(read_text(&t, Some([7; 32])).map(|l| l.len()), Some(1));
+    }
+
+    #[test]
     fn saved_device_json_matches_android() {
-        let d: SavedDevice = serde_json::from_str(r#"{"id":"1","ip":"192.168.1.2","type":"SMART.IPCAMERA","certSha256":"AA","loginVersion":2,"protocol":"klap","unknown":1}"#).unwrap();
+        let d: SavedDevice = serde_json::from_str(r#"{"id":"1","ip":"192.0.2.1","type":"SMART.IPCAMERA","certSha256":"AA","loginVersion":2,"protocol":"klap","unknown":1}"#).unwrap();
         assert!(d.is_camera());
         assert_eq!((d.cert_sha256.as_str(), d.login_version), ("AA", 2));
         assert!(serde_json::to_string(&d).unwrap().contains("\"certSha256\":\"AA\""));

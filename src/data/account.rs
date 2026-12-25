@@ -126,7 +126,10 @@ pub fn needs_lock() -> bool {
 /// BEFORE the lock is turned off, while its key is still there). The new file is written beside the old
 /// one, read back and only then put in its place. False when that failed: the file is as it was.
 pub fn rewrap(locked: bool) -> bool {
-    let Ok(blob) = std::fs::read(path()) else { return true };
+    let blob = match std::fs::read(path()) {
+        Ok(b) => b,
+        Err(e) => return e.kind() == std::io::ErrorKind::NotFound,
+    };
     if blob.first() == Some(&(if locked { VERSION_LOCKED } else { VERSION })) {
         return true;
     }
@@ -159,11 +162,16 @@ pub fn keeps_password() -> bool {
     load().is_some_and(|s| s.legacy.password.is_some())
 }
 
-/// Forgets the account: the file and its key.
-pub fn clear() {
+/// Forgets the account: the file and its key. False: the file is still there.
+pub fn clear() -> bool {
     *CACHE.lock().unwrap() = None;
-    let _ = std::fs::remove_file(path());
-    keys::delete(keys::ACCOUNT);
+    let p = path();
+    // (What was kept of a damaged one holds the sign-in too.)
+    let gone = super::kept_copies::delete(&p) && (std::fs::remove_file(&p).is_ok() || p.symlink_metadata().is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound));
+    if gone {
+        keys::delete(keys::ACCOUNT);
+    }
+    gone
 }
 
 /// Drops the decrypted values from memory (when the app lock locks).

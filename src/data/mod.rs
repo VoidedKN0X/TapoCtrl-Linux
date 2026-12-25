@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
+pub mod away;
 pub mod account;
 pub mod devices;
 pub mod guard;
 pub mod keys;
+pub mod kept_copies;
 pub mod lock;
+pub mod lockstate;
+pub(crate) use crate::intact;
 pub mod prefs;
 pub mod reset;
 pub mod settings_file;

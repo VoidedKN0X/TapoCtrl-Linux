@@ -36,21 +36,7 @@ pub fn page(title: &str, content: &impl IsA<gtk::Widget>) -> (adw::NavigationPag
 
 /// A light tick through feedbackd, as Android's haptic feedback ("button-pressed", "button-released").
 pub fn haptic(event: &'static str) {
-    gtk::gio::DBusProxy::for_bus(
-        gtk::gio::BusType::Session,
-        gtk::gio::DBusProxyFlags::DO_NOT_LOAD_PROPERTIES | gtk::gio::DBusProxyFlags::DO_NOT_CONNECT_SIGNALS,
-        None,
-        "org.sigxcpu.Feedback",
-        "/org/sigxcpu/Feedback",
-        "org.sigxcpu.Feedback",
-        gtk::gio::Cancellable::NONE,
-        move |r| {
-            if let Ok(p) = r {
-                let hints = glib::VariantDict::new(None).end();
-                p.call("TriggerFeedback", Some(&(crate::app_id(), event, hints, -1i32).to_variant()), gtk::gio::DBusCallFlags::NONE, 1000, gtk::gio::Cancellable::NONE, |_| {});
-            }
-        },
-    );
+    crate::haptic::haptic(crate::app_id(), event);
 }
 
 /// A vertical box in a scrolled, width-clamped column (the usual screen body).
@@ -185,7 +171,7 @@ pub fn switch_row(title: &str, subtitle: Option<&str>, icon: Option<&str>, activ
     }
     r.connect_active_notify(move |r| {
         // A light tick when flipped, like the system switches (islandToggle).
-        haptic(if r.is_active() { "button-pressed" } else { "button-released" });
+        haptic(if r.is_active() { crate::haptic::ON } else { crate::haptic::OFF });
         on(r.is_active())
     });
     r
@@ -414,7 +400,8 @@ pub fn status_tag(text: &str, class: &str) -> gtk::Box {
     // past the screen. Only what doesn't fit in two lines shortens. (NaturalWrapMode::None: the
     // label asks for its whole text's width and wraps only when the tile is narrower; by default
     // a wrapping label asks for a narrower "nicely shaped" width and cut words that would fit.)
-    let l = gtk::Label::builder().label(text.to_uppercase()).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::Word).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).natural_wrap_mode(gtk::NaturalWrapMode::None).css_classes(["status-text"]).build();
+    // A short one never wraps: "No answer" broke in two with room to spare.
+    let l = gtk::Label::builder().label(text.to_uppercase()).xalign(0.0).wrap(text.chars().count() > 14).wrap_mode(gtk::pango::WrapMode::Word).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).natural_wrap_mode(gtk::NaturalWrapMode::None).css_classes(["status-text"]).build();
     let d = gtk::Box::builder().css_classes(["status-dot"]).valign(gtk::Align::Center).build();
     if !class.is_empty() {
         l.add_css_class(class);

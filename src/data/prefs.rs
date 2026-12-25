@@ -101,7 +101,7 @@ pub fn data_dir() -> PathBuf {
     gtk::glib::user_data_dir().join("tapoctrl")
 }
 
-fn path() -> PathBuf {
+pub fn path() -> PathBuf {
     dir().join("settings.json")
 }
 
@@ -120,12 +120,12 @@ pub fn load() -> Prefs {
 }
 
 pub fn read() -> Prefs {
-    std::fs::read(path()).ok().and_then(|b| serde_json::from_slice::<Prefs>(&b).ok()).unwrap_or_default().clamp()
+    crate::intact::load::<Prefs>(&path()).clamp()
 }
 
-/// Writes `bytes` to `path` safely: a new file, synced, renamed over the old one.
+/// Writes `bytes` to `path` safely (intact.rs): a new file, synced, renamed over the old one, not over one
+/// that couldn't be read.
 pub fn write_atomic(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
-    use std::io::Write;
     if let Some(d) = path.parent() {
         std::fs::create_dir_all(d)?;
         #[cfg(unix)]
@@ -134,13 +134,7 @@ pub fn write_atomic(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()>
             let _ = std::fs::set_permissions(d, std::fs::Permissions::from_mode(0o700));
         }
     }
-    let tmp = path.with_extension("tmp");
-    {
-        let mut f = std::fs::File::create(&tmp)?;
-        f.write_all(bytes)?;
-        f.sync_all()?;
-    }
-    std::fs::rename(&tmp, path)
+    crate::intact::write(path, bytes)
 }
 
 pub fn save(p: &Prefs) {

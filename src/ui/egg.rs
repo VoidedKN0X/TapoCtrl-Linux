@@ -12,7 +12,7 @@ use crate::ui::window::Window;
 pub fn disco() {
     let Some(win) = Window::current() else { return };
     // A long-press buzz as the egg starts (EggOverlay).
-    crate::ui::widgets::haptic("button-pressed");
+    crate::ui::widgets::haptic(crate::haptic::FIRM);
     let layer = gtk::Overlay::new();
     layer.set_can_target(false);
     let area = gtk::DrawingArea::new();

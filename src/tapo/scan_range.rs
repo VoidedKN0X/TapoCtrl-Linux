@@ -26,7 +26,7 @@ pub enum Parsed {
 pub const SMALLEST_PREFIX: u32 = 22;
 
 impl ScanRange {
-    /// The range in normal form, such as "192.168.1.0/24".
+    /// The range in normal form, such as "192.168.0.0/24".
     pub fn text(&self) -> String {
         format!("{}/{}", Ipv4Addr::from(self.network), self.prefix)
     }
@@ -108,19 +108,19 @@ mod tests {
 
     #[test]
     fn ranges() {
-        let r = ok("192.168.1.77/24");
-        assert_eq!(r.text(), "192.168.1.0/24");
+        let r = ok("192.168.0.77/24");
+        assert_eq!(r.text(), "192.168.0.0/24");
         assert_eq!(r.size(), 254);
-        assert_eq!(r.hosts()[0], Ipv4Addr::new(192, 168, 1, 1));
+        assert_eq!(r.hosts()[0], Ipv4Addr::new(192, 168, 0, 1));
         assert_eq!(ok("10.0.0.0/22").size(), 1022);
         assert_eq!(ok("10.0.0.5/32").hosts(), vec![Ipv4Addr::new(10, 0, 0, 5)]);
         assert_eq!(ok("100.64.0.0/30").size(), 2);
         assert_eq!(ScanRange::parse("10.0.0.0/21"), Parsed::TooLarge);
         assert_eq!(ScanRange::parse("8.8.8.0/24"), Parsed::NotPrivate);
         assert_eq!(ScanRange::parse("172.32.0.0/24"), Parsed::NotPrivate);
-        assert_eq!(ScanRange::parse("192.168.1.0"), Parsed::Invalid);
-        assert_eq!(ScanRange::parse("192.168.1.0/33"), Parsed::Invalid);
-        assert_eq!(ScanRange::parse("192.168.1.300/24"), Parsed::Invalid);
-        assert_eq!(ScanRange::parse(" 192.168.1.0 / 24 "), Parsed::Ok(ScanRange { network: 0xC0A80100, prefix: 24 }));
+        assert_eq!(ScanRange::parse("192.168.0.0"), Parsed::Invalid);
+        assert_eq!(ScanRange::parse("192.168.0.0/33"), Parsed::Invalid);
+        assert_eq!(ScanRange::parse("192.168.0.300/24"), Parsed::Invalid);
+        assert_eq!(ScanRange::parse(" 192.168.0.0 / 24 "), Parsed::Ok(ScanRange { network: 0xC0A80000, prefix: 24 }));
     }
 }

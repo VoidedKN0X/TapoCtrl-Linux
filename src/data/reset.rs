@@ -90,11 +90,18 @@ fn empty(dir: &Path, keep: &[&str]) -> bool {
 
 /// The account, the device list and the settings.
 fn erase() -> bool {
-    account::clear();
+    if !account::clear() {
+        return false;
+    }
     devices::clear_all();
+    // (What couldn't be read goes too.)
+    crate::intact::forget(&prefs::dir());
+    crate::intact::forget(&prefs::data_dir());
+    let p = prefs::path();
+    let settings = std::fs::remove_file(&p).is_ok() || p.symlink_metadata().is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound);
     prefs::save(&prefs::Prefs::default());
-    let config = empty(&prefs::dir(), &["lock.json", "settings.json", MARKER]);
-    empty(&prefs::data_dir(), &[]) && config
+    let config = empty(&prefs::dir(), &["lock.json", "lock.json.copy", "lock.json.tries", "lock.json.writer", "settings.json", MARKER]);
+    empty(&prefs::data_dir(), &[]) && config && settings
 }
 
 #[cfg(test)]
