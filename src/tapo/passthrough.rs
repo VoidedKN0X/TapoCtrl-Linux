@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 
 use super::crypto::{self, CameraSecret, LegacySecret};
 use super::klap::{self, HashSource, KlapClient};
-use super::{Caller, TResult, TapoError, now_ms, parse_reply};
+use super::{Caller, Held, TResult, TapoError, now_ms, parse_reply};
 use crate::net::http;
 
 const SESSION_EXPIRED: i64 = 9999;
@@ -43,6 +43,7 @@ pub struct PassthroughClient {
     account: PartsSource,
     login_version: Arc<dyn Fn() -> Option<i64> + Send + Sync>,
     session: Mutex<Option<Session>>,
+    held: Held,
     terminal_uuid: String,
 }
 
@@ -61,11 +62,12 @@ impl From<TapoError> for Fail {
 impl PassthroughClient {
     pub fn new(ip: Ipv4Addr, account: PartsSource, login_version: Arc<dyn Fn() -> Option<i64> + Send + Sync>) -> Self {
         let terminal_uuid = crypto::b64(&crypto::md5(&[&crypto::random(16)]));
-        Self { ip, account, login_version, session: Mutex::new(None), terminal_uuid }
+        Self { ip, account, login_version, session: Mutex::new(None), held: Held::default(), terminal_uuid }
     }
 
     pub fn reset(&self) {
         *self.session.lock().unwrap() = None;
+        self.held.clear();
     }
 
     /// One securePassthrough round trip: the decrypted reply text.
@@ -115,6 +117,7 @@ impl PassthroughClient {
         }
         let secret = acct.legacy.ok_or(TapoError::AccountIncomplete)?;
         let lv = (self.login_version)();
+        self.held.check()?;
         let versions: Vec<bool> = if lv == Some(2) {
             vec![true]
         } else if secret.password.is_some() {
@@ -144,10 +147,9 @@ impl PassthroughClient {
             return Ok(s);
         }
         // Refused. If the device may want version 1 and the password wasn't kept, say how to fix that.
-        if lv != Some(2) && secret.password.is_none() {
-            return Err(TapoError::NeedsPassword);
-        }
-        Err(TapoError::WrongAccount)
+        let e = if lv != Some(2) && secret.password.is_none() { TapoError::NeedsPassword } else { TapoError::WrongAccount };
+        self.held.refused(&e, false);
+        Err(e)
     }
 
     fn call_once(&self, slot: &mut Option<Session>, method: &str, params: &Option<Value>, retry: bool) -> Result<Value, Fail> {
@@ -256,6 +258,12 @@ impl SmartClient {
     pub fn reset(&self) {
         self.klap.reset();
         self.legacy.reset();
+    }
+
+    /// A refresh by hand: a login the device refused is tried once more. (With KLAP nothing is sent to a device that
+    /// doesn't know the account.)
+    pub fn ask_again(&self) {
+        self.legacy.held.ask_again();
     }
 }
 

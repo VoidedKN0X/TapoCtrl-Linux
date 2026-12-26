@@ -14,7 +14,7 @@ use serde_json::{Map, Value, json};
 use super::crypto::{self, CAMERA_USER, CameraAesSession, CameraSecret, TpapSession};
 use super::klap::retries_after_broken_connection;
 use super::passthrough::PartsSource;
-use super::{Caller, TResult, TapoError, now_ms};
+use super::{Caller, Held, TResult, TapoError, now_ms};
 use crate::net::http;
 
 pub const PTZ: &str = "ptz";
@@ -147,6 +147,8 @@ struct State {
     tpap_user_hash_type: Option<i64>,
     /// Which TPAP passcode worked, so a re-login never spends a failed attempt on the other one.
     tpap_passcode: Option<usize>,
+    /// This login sent something made from the password.
+    sent: bool,
 }
 
 pub struct CameraClient {
@@ -155,6 +157,7 @@ pub struct CameraClient {
     pin: Arc<dyn Fn() -> Option<String> + Send + Sync>,
     account: PartsSource,
     state: Mutex<State>,
+    held: Held,
 }
 
 enum Fail {
@@ -229,11 +232,17 @@ fn parse(bytes: &[u8]) -> TResult<Value> {
 
 impl CameraClient {
     pub fn new(ip: Ipv4Addr, pin: Arc<dyn Fn() -> Option<String> + Send + Sync>, account: PartsSource) -> Self {
-        Self { ip, pin, account, state: Mutex::new(State { session: None, kind: None, tpap_user_hash_type: None, tpap_passcode: None }) }
+        Self { ip, pin, account, state: Mutex::new(State { session: None, kind: None, tpap_user_hash_type: None, tpap_passcode: None, sent: false }), held: Held::default() }
     }
 
     pub fn reset(&self) {
         self.state.lock().unwrap().session = None;
+        self.held.clear();
+    }
+
+    /// A refresh by hand: a login the camera refused is tried once more.
+    pub fn ask_again(&self) {
+        self.held.ask_again();
     }
 
     fn pin(&self) -> TResult<String> {
@@ -263,6 +272,17 @@ impl CameraClient {
     }
 
     fn login(&self, st: &mut State) -> TResult<Session> {
+        self.held.check()?;
+        st.sent = false;
+        let knew = st.tpap_passcode.is_some();
+        self.login_now(st).inspect_err(|e| {
+            if st.sent {
+                self.held.refused(e, knew);
+            }
+        })
+    }
+
+    fn login_now(&self, st: &mut State) -> TResult<Session> {
         st.session = None;
         self.pin()?;
         let acct = (self.account)();
@@ -272,7 +292,7 @@ impl CameraClient {
         let secret = acct.camera.ok_or(TapoError::AccountIncomplete)?;
         match st.kind {
             Some(Kind::Tpap) => self.login_tpap(st, &secret),
-            Some(Kind::Hashed) => self.login_hashed(&secret),
+            Some(Kind::Hashed) => self.login_hashed(st, &secret),
             Some(Kind::Secure) => self.login_secure(st, &secret),
             None => {
                 let discover = self.post_login(json!({"sub_method": "discover"}))?;
@@ -307,6 +327,7 @@ impl CameraClient {
             st.kind = Some(Kind::Secure);
             // Not a camera on your account: stop here, nothing derived from the password was sent.
             let pwd = crypto::match_confirm(secret, &cnonce, &nonce, &confirm).ok_or(TapoError::WrongAccount)?;
+            st.sent = true;
             let r2 = self.post_login(json!({"cnonce": cnonce, "encrypt_type": "3", "digest_passwd": crypto::digest_passwd(&cnonce, &nonce, &pwd), "username": CAMERA_USER}))?;
             let code2 = code_of(&r2);
             check_lockout(&r2)?;
@@ -325,7 +346,7 @@ impl CameraClient {
         if let Some(t) = types.filter(|t| t != &vec!["3".to_string()]) {
             let _ = t;
             st.kind = Some(Kind::Hashed);
-            return self.login_hashed(secret);
+            return self.login_hashed(st, secret);
         }
         if code == 0 {
             return Err(TapoError::Unsupported(format!("login encrypt_type 3, step 1: no nonce (fields: {})", field_names(&r))));
@@ -334,7 +355,8 @@ impl CameraClient {
     }
 
     /// The older login some camera firmware offers: the MD5 of the password, over the pinned connection.
-    fn login_hashed(&self, secret: &CameraSecret) -> TResult<Session> {
+    fn login_hashed(&self, st: &mut State, secret: &CameraSecret) -> TResult<Session> {
+        st.sent = true;
         let r = self.post_login(json!({"hashed": true, "password": secret.md5_upper(), "username": CAMERA_USER}))?;
         check_lockout(&r)?;
         match (code_of(&r), r.get("result").and_then(|x| text(x.get("stok")))) {
@@ -365,7 +387,7 @@ impl CameraClient {
     }
 
     /// One SPAKE2+ exchange; None when the camera refused this passcode.
-    fn tpap_once(&self, st: &State, passcode: &str) -> TResult<Option<Session>> {
+    fn tpap_once(&self, st: &mut State, passcode: &str) -> TResult<Option<Session>> {
         let user_random = crypto::random(32);
         let register = self.post_login(json!({
             "sub_method": "pake_register",
@@ -387,6 +409,7 @@ impl CameraClient {
         let x = crypto::random_scalar();
         let proof = crypto::spake_prove(&w0, &w1, &x, &crypto::spake_context(&user_random, &registration.device_random), &[], &[], &registration.device_share)
             .ok_or_else(|| TapoError::Unsupported(format!("TPAP pake_register: dev_share isn't a usable P-256 point ({} bytes)", registration.device_share.len())))?;
+        st.sent = true;
         let share = self.post_login(json!({"sub_method": "pake_share", "user_share": crypto::b64(&proof.share), "user_confirm": crypto::b64(&proof.confirm)}))?;
         check_lockout(&share)?;
         let Some(result) = share.get("result").filter(|r| r.is_object()) else {

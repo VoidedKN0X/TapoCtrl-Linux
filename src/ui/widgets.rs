@@ -127,7 +127,7 @@ pub fn row(title: &str, subtitle: Option<&str>, icon: Option<&str>) -> adw::Acti
     if let Some(s) = subtitle.filter(|s| !s.is_empty()) {
         r.set_subtitle(&glib::markup_escape_text(s));
     }
-    r.set_subtitle_lines(4);
+    r.set_subtitle_lines(if large_text() { 0 } else { 4 });
     prefix_icon(&r, icon);
     r
 }
@@ -315,6 +315,11 @@ pub fn text(s: &str, css: &[&str]) -> gtk::Label {
     l
 }
 
+/// Text so large (above 1.35 times) that what stands side by side goes under each other.
+pub fn large_text() -> bool {
+    gtk::Settings::default().map_or(98304, |s| s.gtk_xft_dpi()) > 98304 * 27 / 20
+}
+
 /// The main call to action: accent fill, 52px tall.
 pub fn cta(label: &str, icon: Option<&str>, on: impl Fn(&gtk::Button) + 'static) -> gtk::Button {
     let b = gtk::Button::builder().css_classes(["cta"]).build();
@@ -335,6 +340,7 @@ pub fn cta(label: &str, icon: Option<&str>, on: impl Fn(&gtk::Button) + 'static)
         }
     }
     b.set_child(Some(&content));
+    crate::ui::fit::button(&b);
     b.connect_clicked(on);
     b
 }

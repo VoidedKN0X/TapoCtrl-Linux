@@ -57,6 +57,83 @@ impl TapoError {
 
 pub type TResult<T> = Result<T, TapoError>;
 
+/// A sign-in that a device refused after something made from the password was sent: it isn't sent again by itself (a
+/// refresh, a timer, another page), because devices block after a few wrong ones. It ends with a
+/// refresh by hand ([Held::ask_again], not while a camera says it is blocked), another account ([Held::clear]) or the
+/// time a camera asked for.
+#[derive(Default)]
+pub struct Held(std::sync::Mutex<Option<(TapoError, i64)>>);
+
+/// How long a camera that says "blocked" without a time is left alone.
+pub const BLOCKED_MS: i64 = 30 * 60_000;
+
+impl Held {
+    pub fn check(&self) -> TResult<()> {
+        let mut h = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        let Some((e, until)) = h.clone() else { return Ok(()) };
+        let left = until - now_ms();
+        if left <= 0 {
+            *h = None;
+            return Ok(());
+        }
+        Err(match e {
+            TapoError::Locked(Some(_)) => TapoError::Locked(Some(left / 1000 + 1)),
+            e => e,
+        })
+    }
+    /// [knew]: the same sign-in worked before in this run, so a refusal may be a passing one (cameras do that after a
+    /// session ends): it is tried again after a while.
+    pub fn refused(&self, e: &TapoError, knew: bool) {
+        let ms = match e {
+            TapoError::Locked(Some(s)) => s.saturating_mul(1000),
+            TapoError::Locked(None) => BLOCKED_MS,
+            TapoError::WrongAccount | TapoError::NeedsPassword if knew => BLOCKED_MS,
+            TapoError::WrongAccount | TapoError::NeedsPassword => i64::MAX / 2,
+            _ => return,
+        };
+        *self.0.lock().unwrap_or_else(|e| e.into_inner()) = Some((e.clone(), now_ms().saturating_add(ms)));
+    }
+    /// A refresh by hand. (A camera that is blocked stays alone until its time is over: another try can make it longer.)
+    pub fn ask_again(&self) {
+        let mut h = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        if !matches!(*h, Some((TapoError::Locked(_), _))) {
+            *h = None;
+        }
+    }
+    pub fn clear(&self) {
+        *self.0.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    }
+}
+
+#[cfg(test)]
+mod held_tests {
+    use super::*;
+
+    #[test]
+    fn a_refused_sign_in_waits_for_a_tap() {
+        let h = Held::default();
+        assert_eq!(h.check(), Ok(()));
+        // No answer isn't a refusal.
+        h.refused(&TapoError::unreachable("x"), false);
+        assert_eq!(h.check(), Ok(()));
+        h.refused(&TapoError::WrongAccount, false);
+        assert_eq!((h.check(), h.check()), (Err(TapoError::WrongAccount), Err(TapoError::WrongAccount)));
+        h.ask_again();
+        assert_eq!(h.check(), Ok(()));
+        // The camera's own time counts down, and then it is asked again.
+        h.refused(&TapoError::Locked(Some(120)), false);
+        h.ask_again();
+        assert!(matches!(h.check(), Err(TapoError::Locked(Some(s))) if (118..=121).contains(&s)));
+        h.refused(&TapoError::Locked(Some(0)), false);
+        assert_eq!(h.check(), Ok(()));
+        h.refused(&TapoError::Locked(None), false);
+        h.ask_again();
+        assert_eq!(h.check(), Err(TapoError::Locked(None)));
+        h.clear();
+        assert_eq!(h.check(), Ok(()));
+    }
+}
+
 /// Something that sends one Tapo method and returns its result: a device client, or a fake in tests.
 pub trait Caller: Send + Sync {
     fn call(&self, method: &str, params: Option<Value>) -> TResult<Value>;
@@ -395,6 +472,24 @@ mod mock_tests {
         assert_eq!(reads::camera(&cam2, None).unwrap().model, "C110");
         let wrong = camera::CameraClient::new(std::net::Ipv4Addr::new(127, 0, 0, 10), Arc::new(|| Some("00:11".into())), Arc::new(parts));
         assert_eq!(reads::camera(&wrong, None), Err(TapoError::CertificateChanged));
+        // A refused password: held back, so an account that fits now isn't tried by itself, only after a tap.
+        let fits = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let f2 = fits.clone();
+        let p4 = pin.clone();
+        let source = move || {
+            let mut p = parts();
+            if !f2.load(std::sync::atomic::Ordering::SeqCst) {
+                p.camera = Some(crypto::CameraSecret::of("not the password"));
+                p.legacy = None;
+            }
+            p
+        };
+        let cam3 = camera::CameraClient::new(std::net::Ipv4Addr::new(127, 0, 0, 9), Arc::new(move || Some(p4.clone())), Arc::new(source));
+        assert_eq!(reads::camera(&cam3, None), Err(TapoError::WrongAccount));
+        fits.store(true, std::sync::atomic::Ordering::SeqCst);
+        assert_eq!(reads::camera(&cam3, None), Err(TapoError::WrongAccount));
+        cam3.ask_again();
+        assert_eq!(reads::camera(&cam3, None).unwrap().model, "C200");
         // Discovery over loopback, range scan.
         let found = discovery::scan((2..=11).map(|n| std::net::Ipv4Addr::new(127, 0, 0, n)).collect(), None, discovery::WIFI, Arc::new(std::sync::atomic::AtomicBool::new(false)), Arc::new(|_, _| {}), Arc::new(|_| {}));
         assert_eq!(found.len(), 10, "{found:?}");

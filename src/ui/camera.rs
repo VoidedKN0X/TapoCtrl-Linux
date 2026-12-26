@@ -162,6 +162,7 @@ pub fn open(win: &Window, id: &str) {
         let (idc, b) = (idc.clone(), b.clone());
         b.set_sensitive(false);
         rt::spawn_local(async move {
+            devices::ask_again();
             devices::refresh(&idc).await;
             b.set_sensitive(true);
         });

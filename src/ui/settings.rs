@@ -131,12 +131,11 @@ fn privacy_group(win: &Window, s: &prefs::Prefs) -> gtk::Box {
                 lock::disable_biometric();
                 return;
             }
-            let w = w.clone();
-            rt::spawn_local(async move {
-                if !lock_ui::fingerprint_available().await {
-                    w.toast(t("Set up a fingerprint on this phone first"));
-                } else if !(lock_ui::verify_fingerprint().await && lock::enable_biometric(&lock_ui::fingers().await.unwrap_or_default())) {
-                    w.toast(t("Couldn't set up fingerprint unlock"));
+            let w2 = w.clone();
+            lock_ui::turn_on_finger(&w, move |_| {
+                // (Settings was built again when the PIN page closed: this once more, with the switch as it is.)
+                if let Some(p) = w2.nav().visible_page() {
+                    p.emit_by_name::<()>("showing", &[]);
                 }
             });
         });
@@ -144,7 +143,7 @@ fn privacy_group(win: &Window, s: &prefs::Prefs) -> gtk::Box {
         g.add(&bio);
         let b2 = bio.clone();
         rt::spawn_local(async move {
-            if !lock_ui::fingerprint_available().await && !lock::biometric_enabled() {
+            if !crate::data::fprint::available().await && !lock::biometric_enabled() {
                 b2.set_subtitle(t("Set up a fingerprint on this phone first"));
             }
         });
@@ -224,7 +223,7 @@ fn file_group(win: &Window) -> gtk::Box {
             let Ok(file) = r else { return };
             let now = gtk::glib::DateTime::now_local().ok().and_then(|d| d.format_iso8601().ok()).map(|s| s.to_string()).unwrap_or_default();
             let text = settings_file::export(&prefs::load(), &devices::devices(), env!("CARGO_PKG_VERSION"), &now);
-            let ok = file.path().is_some_and(|p| std::fs::write(p, text).is_ok());
+            let ok = file.path().is_some_and(|p| crate::data::save_as::write(&p, text.as_bytes()).is_ok());
             w2.toast(if ok { t("Settings exported") } else { t("Couldn't save the file") });
         });
     }));

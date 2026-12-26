@@ -116,7 +116,7 @@ fn tile(win: &Window, d: &SavedDevice, s: Option<&DeviceState>, compact: bool) -
         let (w, d2, s2) = (win.clone(), d.clone(), s.cloned());
         power_button(on, can_toggle, if compact { 56 } else { 64 }, move || toggle(&w, &d2, s2.as_ref())).upcast()
     };
-    let name = gtk::Label::builder().label(d.label(s)).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["card-title"]).build();
+    let name = gtk::Label::builder().label(d.label(s)).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["card-title"]).build();
     let tag = widgets::status_tag(&status, if active { "accent-text" } else { "muted" });
     tag.set_halign(gtk::Align::Start);
     let b = gtk::Box::new(gtk::Orientation::Vertical, 6);
@@ -390,6 +390,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
             if REFRESHING.with(|r| r.replace(true)) {
                 return;
             }
+            devices::ask_again();
             spinner.set_visible(true);
             let sp = spinner.clone();
             rt::spawn_local(async move {

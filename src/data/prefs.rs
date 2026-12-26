@@ -138,9 +138,7 @@ pub fn write_atomic(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()>
 }
 
 pub fn save(p: &Prefs) {
-    if let Ok(j) = serde_json::to_vec_pretty(p) {
-        let _ = write_atomic(&path(), &j);
-    }
+    crate::saved::json(p, |b| write_atomic(&path(), b));
     let _ = CACHE.try_with(|c| c.replace(Some(p.clone())));
     let list: Vec<_> = WATCHERS
         .try_with(|w| {

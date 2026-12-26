@@ -148,3 +148,5 @@ headerbar.home-bar { padding: 12px 14px 4px 14px; min-height: 48px; box-shadow: 
 .live-quality { background: alpha(#000, 0.5); color: #fff; min-height: 44px; min-width: 48px; padding: 0 12px; border-radius: 22px; font-size: 9pt; font-weight: 700; }
 .live-full { background: alpha(#000, 0.5); color: #fff; min-height: 44px; min-width: 44px; padding: 0; }
 .live-full-page { background: #000; }
+/* A message of many lines keeps its words inside: as round as on one line, not a circle at its ends. */
+toastoverlay > toast { border-radius: 26px; }

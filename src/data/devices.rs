@@ -515,6 +515,16 @@ fn drop_camera_client(ip: &str) {
     }
 }
 
+/// Somebody asks for a refresh: a sign-in that a device refused goes out once more.
+pub fn ask_again() {
+    if let Some(m) = CLIENTS.lock().unwrap().as_ref() {
+        m.values().for_each(|c| c.ask_again());
+    }
+    if let Some(m) = CAMERAS.lock().unwrap().as_ref() {
+        m.values().for_each(|c| c.ask_again());
+    }
+}
+
 /// Forgets every open session (after the account changes).
 pub fn reset_sessions() {
     if let Some(m) = CLIENTS.lock().unwrap().take() {

@@ -39,7 +39,7 @@ pub fn slider(title: &str, value: i64, min: i64, max: i64, step: i64, display: R
     let b = gtk::Box::new(gtk::Orientation::Vertical, 2);
     b.add_css_class("slider-row");
     let top = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    top.append(&gtk::Label::builder().label(title).xalign(0.0).hexpand(true).build());
+    top.append(&gtk::Label::builder().label(title).xalign(0.0).hexpand(true).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).build());
     let val = gtk::Label::builder().label(display(value)).css_classes(["meta"]).build();
     top.append(&val);
     b.append(&top);
@@ -337,8 +337,11 @@ fn children_group(win: &Window, id: &str, hub: bool, kids: &[ChildInfo], body: &
             }));
         } else {
             let sub: Vec<String> = [c.model.clone(), st].into_iter().filter(|x| !x.is_empty()).collect();
+            // In large text the value goes under the name.
+            let (value, under) = if widgets::large_text() { (None, sensor_value(c)) } else { (sensor_value(c), None) };
+            let sub: Vec<String> = under.into_iter().chain(sub).collect();
             let r = widgets::row(&name, Some(&sub.join(" · ")), Some(child_icon(c.kind())));
-            if let Some(v) = sensor_value(c) {
+            if let Some(v) = value {
                 r.add_suffix(&gtk::Label::builder().label(v).css_classes(["dim-label", "numeric"]).build());
             }
             if c.kind() == ChildKind::Temperature {
@@ -579,6 +582,7 @@ pub fn open(win: &Window, id: &str) {
             let (idc, b) = (idc.clone(), b.clone());
             b.set_sensitive(false);
             rt::spawn_local(async move {
+                devices::ask_again();
                 devices::refresh(&idc).await;
                 b.set_sensitive(true);
             });

@@ -37,7 +37,7 @@ fn gdate(b: &Bar) -> Option<glib::DateTime> {
 }
 
 fn fmt(b: &Bar, pattern: &str) -> String {
-    gdate(b).and_then(|d| d.format(pattern).ok()).map(|s| s.to_string()).unwrap_or_default()
+    gdate(b).map(|d| crate::i18n::format_date(&d, pattern)).unwrap_or_default()
 }
 
 /// The bar's own label under the chart, and in full when it's tapped.
@@ -195,7 +195,7 @@ pub fn open(win: &Window, id: &str) {
                 let Ok(file) = r else { return };
                 let p = prefs::load();
                 let text = crate::tapo::energy::csv(&s, p.tariff_per_kwh(), &p.currency);
-                let ok = file.path().is_some_and(|path| std::fs::write(path, text).is_ok());
+                let ok = file.path().is_some_and(|path| crate::data::save_as::write(&path, text.as_bytes()).is_ok());
                 w2.toast(if ok { t("CSV file saved") } else { t("Couldn't save the CSV file") });
             });
         }
