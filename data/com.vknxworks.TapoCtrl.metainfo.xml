@@ -90,6 +90,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.15" date="2026-12-27">
+      <description>
+        <p>Setting an app PIN while the phone locked at that moment could leave the app lock off. It stays on now, and your Tapo sign-in is encrypted with it at the next unlock. (Seen on a Fairphone 6, with a stand-in for the phone's lock signal.)</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/TapoCtrl-Linux/releases/tag/v1.0.15</url>
+    </release>
     <release version="1.0.14" date="2026-12-27">
       <url type="details">https://github.com/VoidedKN0X/TapoCtrl-Linux/releases/tag/v1.0.14</url>
     </release>

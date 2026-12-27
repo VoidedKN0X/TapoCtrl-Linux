@@ -4,6 +4,14 @@ What changed in each release of TapoCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.TapoCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.15 (2026-12-27)
+
+Setting an app PIN while the phone locked at that moment could leave the app lock off. It stays on now, and your Tapo sign-in is encrypted with it at the next unlock. (Seen on a Fairphone 6, with a stand-in for the phone's lock signal.)
+
+- Leaving Settings while TapoCtrl asked for your finger could still turn fingerprint unlock on. The question now ends when you leave the page. (Seen on a Fairphone 6 with a stand-in fingerprint reader; not tried with a real finger.)
+
+Pages with very large text were looked at on a PC with the phone's system only.
+
 ## v1.0.14 (2026-12-27)
 
 - When a device or hub refuses the sign-in, the app no longer sends the same sign-in again by itself. The page says so, and it is sent again after a refresh by hand or a sign-in saved anew.
