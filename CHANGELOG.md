@@ -4,6 +4,10 @@ What changed in each release of TapoCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.TapoCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.17 (2026-12-28)
+
+The page of a light no longer jumps to the top when you tap a preset further down.
+
 ## v1.0.16 (2026-12-27)
 
 The Power button on a device's tile opened the device and switched nothing. It switches again, and a tap beside it still opens the device. (Tried on a Fairphone 6 and on a PC with the phone's system, with made-up devices; not with a real Tapo device, and the list layout on the PC only.)
