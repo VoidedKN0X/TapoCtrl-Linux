@@ -116,7 +116,7 @@ fn tile(win: &Window, d: &SavedDevice, s: Option<&DeviceState>, compact: bool) -
         let (w, d2, s2) = (win.clone(), d.clone(), s.cloned());
         power_button(on, can_toggle, if compact { 56 } else { 64 }, move || toggle(&w, &d2, s2.as_ref())).upcast()
     };
-    let name = gtk::Label::builder().label(d.label(s)).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["card-title"]).build();
+    let name = gtk::Label::builder().label(d.label(s)).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(if widgets::large_text() { 4 } else { 2 }).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["card-title"]).build();
     let tag = widgets::status_tag(&status, if active { "accent-text" } else { "muted" });
     tag.set_halign(gtk::Align::Start);
     let b = gtk::Box::new(gtk::Orientation::Vertical, 6);
@@ -181,7 +181,7 @@ fn hero(list: &[SavedDevice], states: &std::collections::HashMap<String, DeviceS
     let on = list.iter().filter(|d| states.get(&d.id).and_then(|s| s.info.as_ref()).and_then(|i| i.on) == Some(true)).count();
     let inner = gtk::Box::new(gtk::Orientation::Vertical, 0);
     inner.append(&gtk::Label::builder().label(on.to_string()).css_classes(["ring-number"]).build());
-    inner.append(&gtk::Label::builder().label(t("Devices on")).justify(gtk::Justification::Center).wrap(true).lines(2).css_classes(["ring-label"]).build());
+    inner.append(&gtk::Label::builder().label(t("Devices on")).justify(gtk::Justification::Center).wrap(true).lines(2).css_classes(if widgets::large_text() { vec!["ring-label", "small"] } else { vec!["ring-label"] }).build());
     let frac = if list.is_empty() { 0.0 } else { on as f64 / list.len() as f64 };
     let from = RING_SHOWN.with(|r| r.replace(frac));
     let b = gtk::Box::new(gtk::Orientation::Vertical, 14);

@@ -118,7 +118,7 @@ pub fn hero_card(label: &str, meta: &str, big: &str, sub: &str, on: Option<Box<d
     b.append(&head);
     b.set_spacing(14);
     let text = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    text.append(&gtk::Label::builder().label(big).xalign(0.0).css_classes(["hero-number"]).build());
+    text.append(&gtk::Label::builder().label(big).xalign(0.0).css_classes(if widgets::large_text() { vec!["hero-number", "small"] } else { vec!["hero-number"] }).build());
     text.append(&gtk::Label::builder().label(sub).xalign(0.0).wrap(true).build());
     b.append(&text);
     let btn = gtk::Button::builder().child(&b).css_classes(["card-button", "hero-button"]).margin_start(20).margin_end(20).margin_top(10).margin_bottom(10).sensitive(on.is_some()).build();
