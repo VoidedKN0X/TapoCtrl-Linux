@@ -426,6 +426,12 @@ pub fn card(child: &impl IsA<gtk::Widget>, on: Option<Box<dyn Fn()>>) -> gtk::Wi
     match on {
         Some(f) => {
             let b = gtk::Button::builder().child(&inner).css_classes(["card-button"]).build();
+            // A button takes the tap on its way in, so before the buttons inside it: its turn comes after.
+            for c in b.observe_controllers().iter::<glib::Object>().flatten() {
+                if let Ok(g) = c.downcast::<gtk::GestureClick>() {
+                    g.set_propagation_phase(gtk::PropagationPhase::Bubble);
+                }
+            }
             b.connect_clicked(move |_| f());
             b.set_margin_start(20);
             b.set_margin_end(20);
