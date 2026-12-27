@@ -4,6 +4,21 @@ What changed in each release of TapoCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.TapoCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.14 (2026-12-27)
+
+- When a device or hub refuses the sign-in, the app no longer sends the same sign-in again by itself. The page says so, and it is sent again after a refresh by hand or a sign-in saved anew.
+- A switch or button you hold while the page refreshes is no longer replaced under your finger.
+- A setting that can't be saved, for example because the storage is full, is said instead of being lost without a word.
+- Pages and buttons no longer run off the screen with very large text in German and French, and longer descriptions aren't cut off after a few lines.
+- The dots of a long PIN stay on the screen.
+- A screen reader reads the delete key of the PIN pad by its name.
+- The corners of a long message no longer cut into its words.
+- Files you save are written whole: when that fails, the file from before stays. (Found by reading the code.)
+
+Security: stricter checks when you change the PIN, turn on the fingerprint or turn off the app lock. The PIN page opened from Settings has a back button.
+
+Tried on a Fairphone 6 with made-up devices and a stand-in fingerprint reader, with the update from 1.0.13; the PIN, the sign-in and the settings stay. French, and the names for a screen reader, on a PC with the phone's system. Not tried with real devices or a real finger.
+
 ## v1.0.13 (2026-12-25)
 
 Export settings could write a file without your devices while the device list couldn't be opened, for example when the phone's keyring didn't answer. Now nothing is exported then, and the app says why. If you exported a settings file while your devices weren't showing, make a new one.

@@ -90,6 +90,9 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.14" date="2026-12-27">
+      <url type="details">https://github.com/VoidedKN0X/TapoCtrl-Linux/releases/tag/v1.0.14</url>
+    </release>
     <release version="1.0.13" date="2026-12-25">
       <description>
         <p>Export settings could write a file without your devices while the device list couldn't be opened, for example when the phone's keyring didn't answer. Now nothing is exported then, and the app says why. If you exported a settings file while your devices weren't showing, make a new one.</p>
