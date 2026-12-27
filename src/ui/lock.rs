@@ -775,11 +775,19 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
                                 if req != Request::Enable {
                                     return lock::change_pin(&pin);
                                 }
-                                // The account is sealed with the new lock's key; if that can't be done, no lock.
-                                lock::set_up(&pin) && (account::rewrap(true) || {
-                                    let _ = lock::disable();
-                                    false
-                                })
+                                // The account is sealed with the new lock's key; if that can't be done, no lock. When the
+                                // phone locked in between, the lock stays, and the next unlock seals the account.
+                                // (Setting it up counts as one lock itself.)
+                                let at = lock::locks() + 1;
+                                if !lock::set_up(&pin) {
+                                    return false;
+                                }
+                                // Test hook: TAPOCTRL_TEST_SLOW_SEAL=5 waits that many seconds before the account is sealed.
+                                #[cfg(feature = "testhooks")]
+                                if let Some(s) = std::env::var("TAPOCTRL_TEST_SLOW_SEAL").ok().and_then(|v| v.parse().ok()) {
+                                    std::thread::sleep(std::time::Duration::from_secs(s));
+                                }
+                                account::rewrap(true) || !lock::disable_since(at)
                             })
                             .await
                             .unwrap_or(false)
