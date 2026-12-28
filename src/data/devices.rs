@@ -391,6 +391,7 @@ async fn devices_blocking_save(e: String, p: String) {
 
 /// Tries to open a list that couldn't be opened again.
 pub fn retry() {
+    super::guard::ask_again();
     if !unreadable() {
         return;
     }
@@ -415,6 +416,7 @@ pub fn retry() {
 /// Gives up on a list that can't be opened and starts empty. With `keep` the sealed text is set aside
 /// (devices.json.unreadable) instead of deleted.
 pub async fn start_empty(keep: bool) {
+    super::guard::ask_again();
     if !unreadable() {
         return;
     }
@@ -517,6 +519,8 @@ fn drop_camera_client(ip: &str) {
 
 /// Somebody asks for a refresh: a sign-in that a device refused goes out once more.
 pub fn ask_again() {
+    // (Closed once, the keyring's own password prompt comes back when somebody asks for something that needs it.)
+    super::guard::ask_again();
     if let Some(m) = CLIENTS.lock().unwrap().as_ref() {
         m.values().for_each(|c| c.ask_again());
     }

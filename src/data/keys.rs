@@ -13,6 +13,7 @@ use std::sync::Mutex;
 
 use openssl::symm::{Cipher, decrypt_aead, encrypt_aead};
 
+use super::guard::Secret;
 use crate::tapo::crypto;
 
 static CACHE: Mutex<Option<HashMap<&'static str, [u8; 32]>>> = Mutex::new(None);
@@ -24,10 +25,6 @@ pub const DATA: &str = "data-key";
 pub const LOCK_PEPPER: &str = "lock-pepper";
 pub const LOCK_BIOMETRIC: &str = "lock-biometric";
 
-fn attrs(kind: &str) -> HashMap<&str, &str> {
-    HashMap::from([("application", crate::app_id()), ("kind", kind)])
-}
-
 fn label(kind: &str) -> String {
     format!("TapoCtrl {kind}")
 }
@@ -36,17 +33,10 @@ fn no_keyring() -> bool {
     crate::test_env_os("TAPOCTRL_NO_KEYRING").is_some()
 }
 
-/// The keyring, unlocked; None when it can't be opened within 15 s (no Secret Service, an unlock
-/// prompt nobody answers), so nothing waits on it for ever.
-async fn keyring() -> Option<oo7::Keyring> {
-    tokio::time::timeout(std::time::Duration::from_secs(15), async {
-        let kr = oo7::Keyring::new().await.ok()?;
-        kr.unlock().await.ok()?;
-        Some(kr)
-    })
-    .await
-    .ok()
-    .flatten()
+/// The keyring item of this app with that kind, through the series' one keyring function. None: the
+/// keyring didn't answer within 15 seconds (a prompt nobody sees, a stuck service) or refused.
+async fn keyring(kind: &str, what: Secret) -> Option<Option<Vec<u8>>> {
+    tokio::time::timeout(std::time::Duration::from_secs(15), super::guard::keyring(crate::app_id(), kind, what)).await.ok()?.ok()
 }
 
 /// Runs `fut` to completion from any thread, on a private current-thread runtime: the shared one may
@@ -62,18 +52,16 @@ enum Found {
 }
 
 async fn fetch(kind: &'static str) -> Found {
-    let Some(kr) = keyring().await else { return Found::Error };
-    let Ok(items) = kr.search_items(&attrs(kind)).await else { return Found::Error };
-    let Some(item) = items.first() else { return Found::None };
-    match item.secret().await {
-        Ok(s) => crypto::unb64(std::str::from_utf8(&s).unwrap_or("")).and_then(|b| <[u8; 32]>::try_from(&b[..]).ok()).map(Found::Key).unwrap_or(Found::Error),
-        Err(_) => Found::Error,
+    match keyring(kind, Secret::GetKey).await {
+        Some(Some(s)) => crypto::unb64(std::str::from_utf8(&s).unwrap_or("")).and_then(|b| <[u8; 32]>::try_from(&b[..]).ok()).map(Found::Key).unwrap_or(Found::Error),
+        Some(None) => Found::None,
+        None => Found::Error,
     }
 }
 
+/// Never in the place of a key that is there (the caller reads it back).
 async fn store(kind: &'static str, key: [u8; 32]) -> bool {
-    let Some(kr) = keyring().await else { return false };
-    kr.create_item(&label(kind), &attrs(kind), crypto::b64(&key).into_bytes(), true).await.is_ok()
+    keyring(kind, Secret::PutNew { label: label(kind), value: crypto::b64(&key).into_bytes() }).await.is_some()
 }
 
 /// The key `kind`, made (and stored) the first time when `create`. None when the keyring can't be used.
@@ -129,9 +117,7 @@ pub fn delete(kind: &'static str) {
         return;
     }
     block(async move {
-        if let Some(kr) = keyring().await {
-            let _ = kr.delete(&attrs(kind)).await;
-        }
+        let _ = keyring(kind, Secret::Delete).await;
     });
 }
 

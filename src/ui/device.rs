@@ -87,7 +87,7 @@ pub fn stat_row(a: gtk::Widget, b: gtk::Widget) -> gtk::Box {
     r.append(&a);
     r.append(&b);
     // (Large text: the two tiles stand below each other then.)
-    crate::ui::fit::row(&r, 40);
+    crate::ui::fit::row(&r);
     r
 }
 
@@ -420,7 +420,7 @@ fn settings_group(win: &Window, id: &str, s: &DeviceState, body: &gtk::Box) {
                 PowerCut::LastState => t("Last state"),
                 PowerCut::AlwaysOn => t("On"),
                 PowerCut::AlwaysOff => t("Off"),
-            }).css_classes(["dim-label"]).build());
+            }).wrap(true).justify(gtk::Justification::Right).xalign(1.0).css_classes(["dim-label"]).build());
             g.add(&r);
         }
         body.append(&g.root);

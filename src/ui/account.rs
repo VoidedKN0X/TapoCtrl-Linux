@@ -26,6 +26,7 @@ pub fn open(win: &Window) {
         let forget = widgets::button_row(t("Forget account"), None, Some("user-trash-symbolic"), move || {
             let (w2, p3) = (w.clone(), p2.clone());
             widgets::confirm(&w, t("Forget your Tapo account?"), Some(t("TapoCtrl deletes the saved hashes and their key. Your devices keep working, but TapoCtrl can't control them until you enter the account again.")), t("Forget account"), true, move || {
+                crate::data::guard::ask_again();
                 if !account::clear() {
                     w2.toast(t("This couldn't be saved. Is this phone's storage full?"));
                     return;
@@ -88,6 +89,7 @@ pub fn open(win: &Window) {
             let p: String = password.text().chars().take(128).collect();
             let k = keep.is_active();
             b.set_sensitive(false);
+            crate::data::guard::ask_again();
             let (w, page, b, email, password) = (w.clone(), page.clone(), b.clone(), email.clone(), password.clone());
             rt::spawn_local(async move {
                 let ok = devices::blocking(move || account::save(&e, &p, k)).await;
