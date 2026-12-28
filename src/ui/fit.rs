@@ -76,6 +76,17 @@ pub fn line(l: &gtk::Label, outer: i32) {
     });
 }
 
+/// Things side by side stand below each other when there is no room for them (large text). `outer`: as in [number].
+#[allow(dead_code)]
+pub fn row(b: &gtk::Box, outer: i32) {
+    when_sized(b, move |b, width| {
+        b.set_orientation(gtk::Orientation::Horizontal);
+        if b.measure(gtk::Orientation::Horizontal, -1).0 > width - outer {
+            b.set_orientation(gtk::Orientation::Vertical);
+        }
+    });
+}
+
 /// The words of a button with an icon take more lines when they don't fit on one: a button that can't shrink makes the
 /// whole page wider than the screen. (Not for the items of a menu: a menu with one that wraps doesn't open.)
 #[allow(dead_code)]

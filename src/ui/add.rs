@@ -75,6 +75,7 @@ fn add(s: &Rc<Screen>, address: String, hint: Option<Found>) {
 
 fn confirm_certificate(s: &Rc<Screen>, ip: String, fingerprint: String, hint: Option<Found>, from_scan: bool) {
     let d = adw::AlertDialog::new(Some(t("Check the camera's certificate")), None);
+    d.connect_map(|d| crate::ui::widgets::whole_buttons(d.upcast_ref()));
     let b = gtk::Box::new(gtk::Orientation::Vertical, 10);
     b.append(&widgets::text(&f("The camera at {a0} made its own HTTPS certificate, so no authority vouches for it. Its SHA-256 fingerprint is:", &[("a0", &ip)]), &[]));
     let fp = widgets::text(&fingerprint, &["fingerprint"]);
@@ -118,6 +119,7 @@ fn confirm_picture(win: &Window, d: &devices::SavedDevice) {
         f.set_size_request(260, 146);
     }
     let dlg = adw::AlertDialog::new(Some(t("Is this the right camera?")), Some(t("This is what the camera you added sees right now.")));
+    dlg.connect_map(|d| crate::ui::widgets::whole_buttons(d.upcast_ref()));
     dlg.set_extra_child(Some(&live.root));
     dlg.add_responses(&[("remove", t("Not this one, remove it")), ("keep", t("Keep it"))]);
     dlg.set_response_appearance("remove", adw::ResponseAppearance::Destructive);
@@ -316,7 +318,7 @@ fn render_scan(s: &Rc<Screen>) {
         b.set_margin_bottom(8);
         b.append(&widgets::progress(if total > 0 { done as f64 / total as f64 } else { 0.0 }, "accent"));
         let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        line.append(&gtk::Label::builder().label(f("{a0} of {a1} addresses asked", &[("a0", &done), ("a1", &total)])).xalign(0.0).hexpand(true).css_classes(["dim-label", "caption"]).build());
+        line.append(&gtk::Label::builder().label(f("{a0} of {a1} addresses asked", &[("a0", &done), ("a1", &total)])).xalign(0.0).hexpand(true).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["dim-label", "caption"]).build());
         let stop = gtk::Button::builder().label(t("Stop")).css_classes(["flat", "accent-text"]).build();
         let s2 = s.clone();
         stop.connect_clicked(move |_| stop_scan(&s2));

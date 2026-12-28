@@ -86,6 +86,8 @@ pub fn stat_row(a: gtk::Widget, b: gtk::Widget) -> gtk::Box {
     let r = gtk::Box::builder().orientation(gtk::Orientation::Horizontal).spacing(12).homogeneous(true).build();
     r.append(&a);
     r.append(&b);
+    // (Large text: the two tiles stand below each other then.)
+    crate::ui::fit::row(&r, 40);
     r
 }
 
