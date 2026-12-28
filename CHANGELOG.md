@@ -4,6 +4,10 @@ What changed in each release of TapoCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.TapoCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.18 (2026-12-28)
+
+Large text: on the page of a plug the energy tiles stand below each other instead of making the page wider than the screen, the setting for after a power cut shows its whole value, and long answers of a question take a second line. If you close the keyring's password prompt, "Try again" now brings it up again; before, it did nothing until the next start. The key your sign-in and device list are encrypted with is read back from the keyring before it is used. A rare case in which the app wouldn't have opened is gone; it was found by reading the code and never seen in TapoCtrl. Tested on a PC with the phone's system, with made-up devices: the closed prompt, the device list staying on the disk while the keyring doesn't answer, large text, turning the screen. On a Fairphone 6: large text on the page of a plug, and the update from 1.0.17 with an app PIN, with a change of the PIN and a restart. No real Tapo device was used.
+
 ## v1.0.17 (2026-12-28)
 
 The page of a light no longer jumps to the top when you tap a preset further down.
