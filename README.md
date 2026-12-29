@@ -71,14 +71,16 @@ Everything TapoCtrl for Android does, on a Linux phone:
   on the saved Tapo account values are encrypted a second time with the lock's key, so they can't be
   read while TapoCtrl is locked. "Forgot PIN?" asks for the phone's own password and removes your
   account and devices before the lock goes off.
-- **Ctrl Tonal look**, as in TapoCtrl 0.14 for Android: every screen built from deep tones of one colour
+- **Ctrl Tonal look**, as in TapoCtrl for Android: every screen built from deep tones of one colour
   family (soft light ones in light mode), cards and settings lists as solid rounded blocks one tone above
   the background with icons in small tiles, how many devices are on in a glowing ring on Home, and the
   phone's own fonts (its monospace font for addresses, labels and figures). System, Light, Dark and Pure
   black themes. **Colour from wallpaper** (on by default) takes the tones from the phone's accent colour,
-  otherwise from TapoCtrl's mint; **Reduce transparency** makes floating layers solid. Switches tick
-  through feedbackd.
+  otherwise from TapoCtrl's mint; **Reduce transparency** makes floating layers solid.
 - English, Dutch, French and German following the phone's language.
+- **Short vibrations** when you flip a switch or type your PIN; a firmer one after a wrong PIN. They
+  follow the phone's own feedback setting (feedbackd): on silent nothing vibrates. The app has no switch
+  of its own for them.
 - **A hidden easter egg**: switch the same device on and off five times within four seconds.
 
 ## Install on your phone (postmarketOS / Alpine, aarch64)
@@ -133,7 +135,7 @@ Found a security problem? Please don't open a public issue: [report it privately
 from screenshots or the app switcher there; the switches are kept for exported settings files),
 hiding other apps' floating windows over the PIN and account screens,
 the Android per-app language setting (TapoCtrl follows the session's language), and the Android
-Keystore/StrongBox (keys live in the keyring instead). The CSV and settings files are saved through
+Keystore (keys live in the keyring instead). The CSV and settings files are saved through
 the file chooser instead of Android's document picker. **Colour from wallpaper**: Phosh offers apps no wallpaper
 colours (Material You), so TapoCtrl works its tones out from the accent colour chosen in the phone's
 settings (libadwaita's system accent) the same way Android does from its own colour. **The app icon** is
