@@ -28,7 +28,7 @@ impl Window {
         toasts.set_child(Some(&nav));
         let overlay = gtk::Overlay::new();
         overlay.set_child(Some(&toasts));
-        let win = adw::ApplicationWindow::builder().application(app).title("TapoCtrl").default_width(400).default_height(800).width_request(360).height_request(294).build();
+        let win = adw::ApplicationWindow::builder().application(app).title("TapoCtrl").default_width(400).default_height(800).width_request(360).height_request(140).build();
         crate::ui::cover::install(&win, &overlay);
         crate::rt::watch_touch(&win);
         win.connect_is_active_notify(|w| {
@@ -43,6 +43,8 @@ impl Window {
                 crate::ui::lock::on_background();
             }
         });
+        // Typing in a question goes on when the window gets lower or is turned (calm.rs).
+        crate::ui::calm::dialogs(&win);
         // Closed screens are freed (release.rs).
         crate::ui::release::watch(&win, &nav);
         // Test builds: TAPOCTRL_TEST_CLOSE=<secs> closes the window after that long (idle measurements).
@@ -84,7 +86,7 @@ impl Window {
         // or a selectable text selected.
         let w = self.0.win.clone();
         gtk::glib::idle_add_local_once(move || {
-            if GtkWindowExt::focus(&w).is_some_and(|f| f.is::<gtk::Text>() || f.is::<gtk::TextView>() || f.is::<gtk::Label>()) {
+            if w.visible_dialog().is_none() && GtkWindowExt::focus(&w).is_some_and(|f| f.is::<gtk::Text>() || f.is::<gtk::TextView>() || f.is::<gtk::Label>()) {
                 GtkWindowExt::set_focus(&w, None::<&gtk::Widget>);
             }
         });

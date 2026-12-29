@@ -305,6 +305,11 @@ pub fn empty_with_button(icon: &str, title: &str, body: Option<&str>, button: &s
     let b = gtk::Button::builder().label(button).halign(gtk::Align::Center).css_classes(["pill", "suggested-action"]).build();
     b.connect_clicked(move |_| on());
     s.set_child(Some(&b));
+    // As tall as its text: the page it stands in scrolls, and by itself it would shrink to its icon when there is
+    // little height.
+    if let Some(inner) = s.first_child().and_downcast::<gtk::ScrolledWindow>() {
+        inner.set_vscrollbar_policy(gtk::PolicyType::Never);
+    }
     s
 }
 
