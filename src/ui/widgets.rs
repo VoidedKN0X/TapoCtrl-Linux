@@ -431,13 +431,29 @@ pub fn wordmark() -> gtk::Label {
 pub fn status_tag(text: &str, class: &str) -> gtk::Box {
     let b = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     b.set_valign(gtk::Align::Center);
-    // A state that fits shows whole on one line; a long one ("Check certificate", and longer in
-    // other languages) takes a second line instead of being cut off or widening the tile grid
-    // past the screen. Only what doesn't fit in two lines shortens. (NaturalWrapMode::None: the
-    // label asks for its whole text's width and wraps only when the tile is narrower; by default
-    // a wrapping label asks for a narrower "nicely shaped" width and cut words that would fit.)
-    // A short one never wraps: "No answer" broke in two with room to spare.
-    let l = gtk::Label::builder().label(text.to_uppercase()).xalign(0.0).wrap(text.chars().count() > 14).wrap_mode(gtk::pango::WrapMode::Word).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).natural_wrap_mode(gtk::NaturalWrapMode::None).css_classes(["status-text"]).build();
+    // A state that fits in half the screen (a tile) shows whole on one line and is never broken or shortened. A longer one
+    // ("Check certificate", and longer in other languages) takes more lines, and a word that is too long by itself
+    // ("CONNECTING" in large text) gets smaller: it made the page wider than the screen.
+    // (NaturalWrapMode::None: the label asks for its whole text's width and wraps only when the tile is narrower.)
+    let dpi = gtk::Settings::default().map_or(98304, |s| s.gtk_xft_dpi());
+    let letter = 6.6 * if dpi > 0 { dpi } else { 98304 } as f64 / 98304.0; // and 1 px between them: .status-text in style.css
+    let room = 128.0;
+    let fits = |n: usize| n as f64 * (letter + 1.0) <= room;
+    let long = text.contains(' ') && !fits(text.chars().count());
+    let l = gtk::Label::builder().label(text.to_uppercase()).xalign(0.0).natural_wrap_mode(gtk::NaturalWrapMode::None).css_classes(["status-text"]).build();
+    if long {
+        l.add_css_class("status-long"); // no space between the letters: with it GTK breaks a text that fits, and its second line ran into the name
+        l.set_wrap(true);
+        l.set_wrap_mode(gtk::pango::WrapMode::Word);
+        l.set_lines(if large_text() { 3 } else { 2 });
+        l.set_ellipsize(gtk::pango::EllipsizeMode::End);
+    }
+    let longest = text.split_whitespace().map(|w| w.chars().count()).max().unwrap_or(0);
+    if !fits(longest) {
+        let small = gtk::pango::AttrList::new();
+        small.insert(gtk::pango::AttrFloat::new_scale((room / longest as f64 - 1.0) / letter));
+        l.set_attributes(Some(&small));
+    }
     let d = gtk::Box::builder().css_classes(["status-dot"]).valign(gtk::Align::Center).build();
     if !class.is_empty() {
         l.add_css_class(class);
@@ -616,5 +632,6 @@ pub fn clear_box(b: &gtk::Box) {
     }
     while let Some(c) = b.first_child() {
         b.remove(&c);
+        crate::ui::release::removed(&c);
     }
 }
