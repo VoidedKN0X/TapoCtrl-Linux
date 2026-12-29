@@ -123,7 +123,12 @@ the release notes, and check where it was built with the [GitHub CLI](https://cl
 
 ## Privacy
 
-TapoCtrl has no server of its own and no analytics. It only talks to the servers and services you set up or that the app is for, and sends your data, sign-ins and keys nowhere else.
+TapoCtrl has no server of its own and no analytics. It only talks to:
+
+- **your own devices**, on your network
+
+TP-Link's servers are never contacted. The links on the You page open in your browser, only when you tap
+them.
 
 ## Security
 
