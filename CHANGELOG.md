@@ -38,7 +38,7 @@ Pages with very large text were looked at on a PC with the phone's system only.
 
 ## v1.0.14 (2026-12-27)
 
-- When a device or hub refuses the sign-in, the app no longer sends the same sign-in again by itself. The page says so, and it is sent again after a refresh by hand or a sign-in saved anew.
+**Better:** - When a device or hub refuses the sign-in, the app no longer sends the same sign-in again by itself. The page says so, and it is sent again after a refresh by hand or a sign-in saved anew.
 - A switch or button you hold while the page refreshes is no longer replaced under your finger.
 - A setting that can't be saved, for example because the storage is full, is said instead of being lost without a word.
 - Pages and buttons no longer run off the screen with very large text in German and French, and longer descriptions aren't cut off after a few lines.
@@ -53,13 +53,13 @@ Tried on a Fairphone 6 with made-up devices and a stand-in fingerprint reader, w
 
 ## v1.0.13 (2026-12-25)
 
-Export settings could write a file without your devices while the device list couldn't be opened, for example when the phone's keyring didn't answer. Now nothing is exported then, and the app says why. If you exported a settings file while your devices weren't showing, make a new one.
+**Fixed:** Export settings could write a file without your devices while the device list couldn't be opened, for example when the phone's keyring didn't answer. Now nothing is exported then, and the app says why. If you exported a settings file while your devices weren't showing, make a new one.
 
 Seen on a Fairphone 6 with made-up devices and a silent keyring. Not tried in this version: an export that goes through. Not tested: real Tapo devices.
 
 ## v1.0.12 (2026-12-25)
 
-a list of devices, settings, the Tapo account or the app lock's state that couldn't be read is no longer taken for empty and written over. It's kept aside and you're told once.
+**Fixed:** a list of devices, settings, the Tapo account or the app lock's state that couldn't be read is no longer taken for empty and written over. It's kept aside and you're told once.
 **Fixed:** when the phone's keyring doesn't answer or the storage is full, TapoCtrl says that something isn't saved or removed yet, and saves it as soon as that works. Before, a device added at such a moment could be gone after closing the app.
 **Fixed:** the PIN keys no longer move when the text above them changes or goes.
 **New:** a short vibration for PIN keys, switches and another tab, and a firmer one for a wrong PIN. It follows the phone's own feedback setting and makes no sound.
@@ -67,11 +67,11 @@ Seen on a Fairphone 6 with made-up devices: an update from 1.0.11 with a PIN, da
 
 ## v1.0.11 (2026-12-24)
 
-Turning off the app lock while your phone's keyring doesn't answer now leaves the lock on and says so. Before, TapoCtrl could come back locked with no PIN that opened it, and you had to enter your Tapo account and add your devices again. A keyring that doesn't answer no longer counts as a wrong PIN either. After wrong PINs, a wait that is over no longer starts again when you open TapoCtrl again.
+**Fixed:** Turning off the app lock while your phone's keyring doesn't answer now leaves the lock on and says so. Before, TapoCtrl could come back locked with no PIN that opened it, and you had to enter your Tapo account and add your devices again. A keyring that doesn't answer no longer counts as a wrong PIN either. After wrong PINs, a wait that is over no longer starts again when you open TapoCtrl again.
 
 ## v1.0.10 (2026-12-24)
 
-a camera's picture fills the screen with one tap, with pinch to zoom; a temperature and humidity sensor shows its last 24 hours as a graph. Pull down to refresh now also works when your devices fit on one screen.
+**New:** a camera's picture fills the screen with one tap, with pinch to zoom; a temperature and humidity sensor shows its last 24 hours as a graph. Pull down to refresh now also works when your devices fit on one screen.
 
 ## v1.0.9 (2026-12-23)
 
@@ -79,7 +79,7 @@ a camera's picture fills the screen with one tap, with pinch to zoom; a temperat
 
 ## v1.0.8 (2026-12-22)
 
-A camera's page now shows its live picture, straight from the camera on your network (no cloud and no separate camera account), in HD or SD. It plays only while you look at it and stops when you leave the page or switch apps; with privacy mode on nothing is connected. After adding a camera you see its picture once to confirm it is the right one. Checked with a stand-in camera only: please tell me how it does with yours. The app now also needs the phone's video plugins (installed automatically).
+**New:** A camera's page now shows its live picture, straight from the camera on your network (no cloud and no separate camera account), in HD or SD. It plays only while you look at it and stops when you leave the page or switch apps; with privacy mode on nothing is connected. After adding a camera you see its picture once to confirm it is the right one. Checked with a stand-in camera only: please tell me how it does with yours. The app now also needs the phone's video plugins (installed automatically).
 
 ## v1.0.7 (2026-12-22)
 
