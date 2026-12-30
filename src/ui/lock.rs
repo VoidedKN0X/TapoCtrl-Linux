@@ -167,6 +167,17 @@ impl Pad {
         self.message.set_label(text);
         if error { self.message.add_css_class("error-text") } else { self.message.remove_css_class("error-text") }
     }
+    /// Back to where the text is: on its side the page is longer than the window, and who had scrolled down to the last digits
+    /// saw neither the dots nor "Wrong PIN". (Once after a try and at a new step, never from the countdown: the page would go
+    /// up every second.)
+    fn to_top(&self) {
+        if let Some(v) = self.root.ancestor(gtk::Viewport::static_type()).and_downcast::<gtk::Viewport>() {
+            v.set_scroll_to_focus(false);
+            if let Some(a) = v.vadjustment() {
+                a.set_value(0.0);
+            }
+        }
+    }
     fn shake(&self) {
         let w = self.dots.clone();
         let start = glib::monotonic_time();
@@ -218,23 +229,46 @@ impl Pad {
         }
         // Typing on a keyboard works too.
         let key = gtk::EventControllerKey::new();
+        // (Before the button that has the focus: Enter typed that digit instead of giving the PIN.)
+        key.set_propagation_phase(gtk::PropagationPhase::Capture);
         let (me, changed) = (self.clone(), changed.clone());
         key.connect_key_pressed(move |_, k, _, _| {
+            // (Off while a PIN is checked and after too many tries, as the buttons are.)
+            let on = me.keys.is_sensitive();
             if let Some(c) = k.to_unicode().filter(|c| c.is_ascii_digit()) {
-                if me.pin.borrow().len() < lock::PIN_MAX {
-                    me.pin.borrow_mut().push(c);
+                if on {
+                    if me.pin.borrow().len() < lock::PIN_MAX {
+                        me.pin.borrow_mut().push(c);
+                    }
+                    // (After "Forgot PIN?" and Cancel that button has the focus: Enter is for the PIN again.)
+                    if me.bottom.focus_child().is_some() {
+                        me.root.grab_focus();
+                    }
+                    changed();
                 }
-                changed();
                 return glib::Propagation::Stop;
             }
             if k == gtk::gdk::Key::BackSpace {
-                me.pin.borrow_mut().pop();
-                changed();
+                if on {
+                    me.pin.borrow_mut().pop();
+                    changed();
+                }
                 return glib::Propagation::Stop;
             }
             if k == gtk::gdk::Key::Return || k == gtk::gdk::Key::KP_Enter {
-                me.confirm.emit_clicked();
+                // (The fingerprint and "Forgot PIN?".)
+                if me.bottom.focus_child().is_some() {
+                    return glib::Propagation::Proceed;
+                }
+                if on {
+                    me.confirm.emit_clicked();
+                }
                 return glib::Propagation::Stop;
+            }
+            if matches!(k, gtk::gdk::Key::Tab | gtk::gdk::Key::ISO_Left_Tab | gtk::gdk::Key::Up | gtk::gdk::Key::Down | gtk::gdk::Key::Left | gtk::gdk::Key::Right) {
+                if let Some(v) = me.root.ancestor(gtk::Viewport::static_type()).and_downcast::<gtk::Viewport>() {
+                    v.set_scroll_to_focus(true);
+                }
             }
             glib::Propagation::Proceed
         });
@@ -247,7 +281,43 @@ impl Pad {
                 r.grab_focus();
             });
         });
+        keep_keys(&self.root);
     }
+}
+
+/// Turned on its side while locked the page went to its end: it had followed the focus, which is on the whole page. The dots
+/// and "Wrong PIN" were out of sight. (The first Tab or arrow key makes it follow again: "Forgot PIN?" is at the end.)
+fn scrolled(root: &gtk::Box) -> gtk::ScrolledWindow {
+    let s = gtk::ScrolledWindow::builder().child(root).hscrollbar_policy(gtk::PolicyType::Never).build();
+    if let Some(v) = s.child().and_downcast::<gtk::Viewport>() {
+        v.set_scroll_to_focus(false);
+    }
+    s
+}
+
+/// A hardware keyboard goes on typing here when nothing has the focus any more: a button that can't be pressed for a while
+/// loses it, and a page that opens under the lock takes it away.
+fn keep_keys(root: &gtk::Box) {
+    let watched: Rc<Cell<Option<(gtk::Window, glib::SignalHandlerId)>>> = Rc::default();
+    let w2 = watched.clone();
+    root.connect_map(move |root| {
+        let Some(win) = root.root().and_downcast::<gtk::Window>() else { return };
+        let root = root.downgrade();
+        let id = win.connect_focus_widget_notify(move |_| {
+            let root = root.clone();
+            glib::idle_add_local_once(move || {
+                if let Some(root) = root.upgrade().filter(|r| r.is_mapped() && r.root().is_some_and(|w| w.focus().is_none())) {
+                    root.grab_focus();
+                }
+            });
+        });
+        w2.set(Some((win, id)));
+    });
+    root.connect_unmap(move |_| {
+        if let Some((win, id)) = watched.take() {
+            win.disconnect(id);
+        }
+    });
 }
 
 fn lockout_text(ms: i64) -> String {
@@ -404,6 +474,7 @@ pub fn lock_screen(win: &Window) {
                     let left = lock::lockout_remaining();
                     p.set_message(&if left > 0 { lockout_text(left) } else { refused(r).into() }, true);
                     p.shake();
+                    p.to_top();
                 }
             });
         })
@@ -472,8 +543,32 @@ pub fn lock_screen(win: &Window) {
         forgot.connect_clicked(move |_| forgot_pin(&win, &p));
     }
     watch_lockout(&p, normal.clone());
-    cover::show(win.widget(), &gtk::ScrolledWindow::builder().child(&p.root).hscrollbar_policy(gtk::PolicyType::Never).build());
+    cover::show(win.widget(), &scrolled(&p.root));
     p.root.grab_focus();
+}
+
+/// True once the phone's own password was given (the phone's prompt) while the app stayed locked.
+async fn owner_agrees(win: &Window, p: &Pad) -> bool {
+    // (Before the keys go off: a new message looks whether a wait has ended, and would turn them on.)
+    p.set_message(t("Confirm with your phone's password"), false);
+    p.keys.set_sensitive(false);
+    p.bottom.set_sensitive(false);
+    p.pin.borrow_mut().clear();
+    p.show_dots(lock::pin_length());
+    p.show_confirm(false);
+    let at = lock::locks();
+    let yes = crate::data::guard::phone_password().await;
+    p.bottom.set_sensitive(true);
+    p.keys.set_sensitive(lock::lockout_remaining() == 0);
+    // (A finger or the PIN may have opened it while the prompt was there; locked again, it asks anew.)
+    if !cover::shown(win.widget()) || lock::locks() != at || !p.root.is_mapped() {
+        return false;
+    }
+    if !yes {
+        p.set_message(t("Couldn't confirm it's you. Nothing was deleted."), true);
+        p.to_top();
+    }
+    yes
 }
 
 fn forgot_pin(win: &Window, p: &Rc<Pad>) {
@@ -488,8 +583,7 @@ fn forgot_pin(win: &Window, p: &Rc<Pad>) {
             let (win, p) = (win2.clone(), p.clone());
             rt::spawn_local(async move {
                 // Only the phone's owner may reset it: the phone's own password, through its polkit prompt.
-                if !crate::data::guard::phone_password().await {
-                    p.set_message(t("Couldn't show the screen lock prompt"), true);
+                if !owner_agrees(&win, &p).await {
                     return;
                 }
                 if !crate::data::reset::run() {
@@ -640,7 +734,7 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
     header.pack_start(&gtk::Button::builder().icon_name("go-previous-symbolic").tooltip_text(t("Back")).css_classes(["square-button"]).valign(gtk::Align::Center).action_name("navigation.pop").build());
     let tv = adw::ToolbarView::new();
     tv.add_top_bar(&header);
-    tv.set_content(Some(&gtk::ScrolledWindow::builder().child(&p.root).hscrollbar_policy(gtk::PolicyType::Never).build()));
+    tv.set_content(Some(&scrolled(&p.root)));
     let page = adw::NavigationPage::builder().title(title).child(&tv).build();
     let weak = page.downgrade();
     let done = Rc::new(done);
@@ -652,6 +746,7 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
             p.show_dots(0);
             p.show_confirm(false);
             p.shake();
+            p.to_top();
         })
     };
     let next: Rc<dyn Fn()> = {
@@ -744,6 +839,7 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
                         } else {
                             step.set(1);
                             p.set_message(&message(), false);
+                            p.to_top();
                         }
                     });
                 }
@@ -758,6 +854,7 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
                     p.show_confirm(false);
                     step.set(2);
                     p.set_message(&message(), false);
+                    p.to_top();
                 }
                 _ => {
                     if pin != *first.borrow() {
