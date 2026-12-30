@@ -24,6 +24,8 @@
 "Temperature": "Temperatuur",
 "The sensor has nothing recorded for the last 24 hours yet.": "De sensor heeft voor de laatste 24 uur nog niets bewaard.",
 "{a0} over the last 24 hours: from {a1} to {a2}. Tap the graph for the value at a moment.": "{a0} over de laatste 24 uur: van {a1} tot {a2}. Tik op de grafiek voor de waarde op een moment.",
+"It keeps the key to your device list and hasn't answered yet. Nothing is lost: TapoCtrl goes on by itself when it answers.": "Die bewaart de sleutel van je apparatenlijst en heeft nog niet geantwoord. Er is niets kwijt: TapoCtrl gaat vanzelf verder zodra hij antwoordt.",
+"This phone's keyring isn't answering, and it keeps the key to your device list. Nothing is lost: TapoCtrl goes on by itself when the keyring answers.": "De sleutelbos van deze telefoon antwoordt niet, en die bewaart de sleutel van je lijst met toestellen. Er is niets verloren: TapoCtrl gaat vanzelf verder als de sleutelbos antwoordt.",
 "Waiting for the keyring": "Wachten op de sleutelbos",
 "It isn't clear whether the app lock is on, because its file couldn't be read. This phone's keyring knows, and TapoCtrl goes on by itself as soon as it answers.": "Het is niet duidelijk of de app-vergrendeling aanstaat, omdat het bestand ervan niet gelezen kon worden. De sleutelbos van deze telefoon weet het, en TapoCtrl gaat vanzelf verder zodra die antwoordt.",
 "Unlocked, but this couldn't be saved. Is this phone's storage full?": "Ontgrendeld, maar dit kon niet worden opgeslagen. Is de opslag van deze telefoon vol?",

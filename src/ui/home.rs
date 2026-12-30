@@ -243,6 +243,15 @@ fn content(win: &Window, refresh_holder: &gtk::Box) -> gtk::Box {
     body.append(refresh_holder);
     if !devices::loaded() {
         // The saved list is still being read: nothing yet, instead of "no devices" for a moment.
+        if devices::waiting() {
+            let (icon, title) = ("system-lock-screen-symbolic", t("Waiting for the keyring"));
+            body.append(&if devices::silent() {
+                widgets::empty_with_button(icon, title, Some(t("This phone's keyring isn't answering, and it keeps the key to your device list. Nothing is lost: TapoCtrl goes on by itself when the keyring answers.")), t("Try again"), devices::retry)
+            } else {
+                // (Its password question is up.)
+                widgets::empty(icon, title, Some(t("It keeps the key to your device list and hasn't answered yet. Nothing is lost: TapoCtrl goes on by itself when it answers.")))
+            });
+        }
         return body;
     }
     if devices::unreadable() {

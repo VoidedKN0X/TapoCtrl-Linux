@@ -154,7 +154,7 @@ pub fn reconcile() -> bool {
     if asked && !marked {
         match keys::find(keys::LOCK_PEPPER, false) {
             Ok(k) => pin_kept = k.is_some(),
-            Err(()) => return false,
+            Err(_) => return false,
         }
     }
     let turned_on = FILE.settle(mark.as_ref(), pin_kept);
@@ -282,7 +282,7 @@ fn check_pin(pin: &str, still: impl Fn() -> bool) -> PinResult {
     match keys::find(keys::LOCK_PEPPER, false) {
         Ok(Some(_)) => {}
         Ok(None) => return PinResult::KeyGone,
-        Err(()) => return PinResult::Keyring,
+        Err(_) => return PinResult::Keyring,
     }
     let (fails, counted) = FILE.count();
     let key = derive_kek(pin, &salt).and_then(|kek| keys::open(&kek, &wrapped));

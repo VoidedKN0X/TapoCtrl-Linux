@@ -24,6 +24,8 @@
 "Temperature": "Temperatur",
 "The sensor has nothing recorded for the last 24 hours yet.": "Der Sensor hat für die letzten 24 Stunden noch nichts aufgezeichnet.",
 "{a0} over the last 24 hours: from {a1} to {a2}. Tap the graph for the value at a moment.": "{a0} in den letzten 24 Stunden: von {a1} bis {a2}. Tippe auf das Diagramm für den Wert zu einem Zeitpunkt.",
+"It keeps the key to your device list and hasn't answered yet. Nothing is lost: TapoCtrl goes on by itself when it answers.": "Er bewahrt den Schlüssel zu deiner Geräteliste auf und hat noch nicht geantwortet. Nichts ist verloren: TapoCtrl macht von selbst weiter, sobald er antwortet.",
+"This phone's keyring isn't answering, and it keeps the key to your device list. Nothing is lost: TapoCtrl goes on by itself when the keyring answers.": "Der Schlüsselbund dieses Telefons antwortet nicht, und er verwahrt den Schlüssel zu deiner Geräteliste. Nichts ist verloren: TapoCtrl macht von selbst weiter, sobald der Schlüsselbund antwortet.",
 "Waiting for the keyring": "Warten auf den Schlüsselbund",
 "It isn't clear whether the app lock is on, because its file couldn't be read. This phone's keyring knows, and TapoCtrl goes on by itself as soon as it answers.": "Es ist unklar, ob die App-Sperre an ist, weil ihre Datei nicht gelesen werden konnte. Der Schlüsselbund dieses Telefons weiß es, und TapoCtrl macht von selbst weiter, sobald er antwortet.",
 "Unlocked, but this couldn't be saved. Is this phone's storage full?": "Entsperrt, aber das konnte nicht gespeichert werden. Ist der Speicher dieses Telefons voll?",

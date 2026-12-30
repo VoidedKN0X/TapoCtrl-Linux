@@ -138,6 +138,10 @@ pub enum AddResult {
 struct Store {
     devices: Vec<SavedDevice>,
     loaded: bool,
+    /// Not loaded yet, as the keyring hasn't answered.
+    waiting: bool,
+    /// It was asked and didn't (its password question, if any, is gone).
+    silent: bool,
     unreadable: bool,
     states: HashMap<String, DeviceState>,
 }
@@ -184,6 +188,16 @@ pub fn device(id: &str) -> Option<SavedDevice> {
 
 pub fn loaded() -> bool {
     STORE.with(|s| s.borrow().loaded)
+}
+
+/// The list isn't there yet because the keyring takes its time (it may be asking for its password).
+pub fn waiting() -> bool {
+    STORE.with(|s| s.borrow().waiting && !s.borrow().loaded)
+}
+
+/// [waiting], and the keyring's question was refused or ran out, or it isn't there at all.
+pub fn silent() -> bool {
+    STORE.with(|s| s.borrow().silent)
 }
 
 pub fn unreadable() -> bool {
@@ -236,6 +250,23 @@ fn read_raw() -> Raw {
         Ok(Some(b)) => String::from_utf8(b).map_or(Raw::Unreadable, Raw::Text),
         Err(_) => Raw::Unreadable,
     }
+}
+
+/// What there is to show of a stored text.
+#[derive(Debug, PartialEq)]
+enum Opened {
+    List(Vec<SavedDevice>),
+    /// Sealed, and the keyring didn't answer: that says nothing about the list, it may open in a moment.
+    Wait,
+    /// Sealed, and the keyring has no key for it, or one that doesn't fit: only now there's a "Start empty".
+    Shut,
+}
+
+fn opened(raw: &str, key: &Result<Option<[u8; 32]>, keys::NoAnswer>) -> Opened {
+    if raw.starts_with(PREFIX) && *key == Err(keys::NoAnswer::Silent) {
+        return Opened::Wait;
+    }
+    read_text(raw, key.ok().flatten()).map_or(Opened::Shut, Opened::List)
 }
 
 /// What a stored text holds: the list, or None when it's sealed and can't be opened.
@@ -311,27 +342,58 @@ fn save_later() {
     });
 }
 
-/// Reads the list at start: the key first, off the main thread (made at the first start), then the list.
-pub fn start() {
-    rt::spawn_local(async {
-        let (raw, key) = blocking(|| {
-            let key = keys::get(keys::DATA, true);
-            (read_raw(), key)
-        })
-        .await;
-        match raw {
-            Raw::Missing => publish(vec![], false),
-            Raw::Unreadable => publish(vec![], true),
-            Raw::Text(raw) => match read_text(&raw, key) {
-                Some(list) => {
-                    publish(list.clone(), false);
-                    // A list from before encryption: replaced by its encrypted copy.
-                    if !raw.starts_with(PREFIX) && key.is_some() {
-                        write(&list);
-                    }
+/// Reads the list: the key first, off the main thread (made at the first start), then the list. False: it's
+/// sealed and the keyring didn't answer, which says nothing about the list.
+async fn read_list() -> bool {
+    let (raw, key) = blocking(|| {
+        let key = keys::find(keys::DATA, true);
+        (read_raw(), key)
+    })
+    .await;
+    // (Read by "Try again" meanwhile.)
+    if loaded() {
+        return true;
+    }
+    match raw {
+        Raw::Missing => publish(vec![], false),
+        Raw::Unreadable => publish(vec![], true),
+        Raw::Text(raw) => match opened(&raw, &key) {
+            Opened::Wait => {
+                STORE.with(|s| {
+                    let mut s = s.borrow_mut();
+                    (s.waiting, s.silent) = (true, true);
+                });
+                notify();
+                return false;
+            }
+            Opened::List(list) => {
+                publish(list.clone(), false);
+                // A list from before encryption: replaced by its encrypted copy.
+                if !raw.starts_with(PREFIX) && matches!(key, Ok(Some(_))) {
+                    write(&list);
                 }
-                None => publish(vec![], true),
-            },
+            }
+            Opened::Shut => publish(vec![], true),
+        },
+    }
+    true
+}
+
+/// Reads the list at start, and goes on asking a keyring that doesn't answer (without another question about its
+/// password, see guard.rs).
+pub fn start() {
+    // Mostly it's there before anything could be read.
+    gtk::glib::timeout_add_local_once(std::time::Duration::from_secs(1), || {
+        if !loaded() {
+            STORE.with(|s| s.borrow_mut().waiting = true);
+            notify();
+        }
+    });
+    rt::spawn_local(async {
+        let mut wait = 3;
+        while !loaded() && !read_list().await {
+            gtk::glib::timeout_future_seconds(wait).await;
+            wait = (wait * 2).min(30);
         }
         seed_for_testing();
     });
@@ -392,6 +454,14 @@ async fn devices_blocking_save(e: String, p: String) {
 /// Tries to open a list that couldn't be opened again.
 pub fn retry() {
     super::guard::ask_again();
+    if waiting() {
+        STORE.with(|s| s.borrow_mut().silent = false);
+        notify();
+        rt::spawn_local(async {
+            read_list().await;
+        });
+        return;
+    }
     if !unreadable() {
         return;
     }
@@ -1155,6 +1225,20 @@ fn proven_at(ip: &str, mac: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_silent_keyring_says_nothing_about_the_list() {
+        let k = [7u8; 32];
+        let t = seal_text(r#"[{"id":"1","ip":"192.0.2.1"}]"#, Some(k)).unwrap();
+        assert_eq!(opened(&t, &Err(keys::NoAnswer::Silent)), Opened::Wait);
+        // It answers: there is no key, or no key of ours, or one that doesn't fit, or the right one.
+        for key in [Ok(None), Err(keys::NoAnswer::NotAKey), Ok(Some([8; 32]))] {
+            assert_eq!(opened(&t, &key), Opened::Shut, "{key:?}");
+        }
+        assert!(matches!(opened(&t, &Ok(Some(k))), Opened::List(l) if l.len() == 1));
+        // What isn't encrypted needs no key.
+        assert_eq!(opened("[]", &Err(keys::NoAnswer::Silent)), Opened::List(vec![]));
+    }
 
     #[test]
     fn without_a_key_nothing_goes_to_disk() {
