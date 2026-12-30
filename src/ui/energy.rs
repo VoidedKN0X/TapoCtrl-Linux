@@ -80,7 +80,8 @@ pub fn stat(label: &str, value: &str, sub: Option<&str>) -> gtk::Widget {
     b.set_hexpand(true);
     b.append(&gtk::Label::builder().label(label.to_uppercase()).xalign(0.0).css_classes(["stat-label"]).build());
     b.append(&gtk::Label::builder().label(value).xalign(0.0).css_classes(["stat-value"]).build());
-    b.append(&gtk::Label::builder().label(sub.unwrap_or(" ")).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["meta"]).build());
+    // (Whole: where "18:00–19:00" has no room the two tiles stand below each other, see stat_row.)
+    b.append(&gtk::Label::builder().label(sub.unwrap_or(" ")).xalign(0.0).css_classes(["meta"]).build());
     b.upcast()
 }
 
@@ -148,7 +149,10 @@ fn chart(s: &Series, selected: Rc<Cell<Option<usize>>>, on_tap: Rc<dyn Fn()>) ->
     let labels = gtk::Grid::builder().column_homogeneous(true).build();
     for (i, bar) in s.bars.iter().enumerate().step_by(every.max(1)) {
         let l = gtk::Label::builder().label(bar_label(s.range, bar, false)).xalign(0.0).css_classes(["meta"]).build();
-        labels.attach(&l, i as i32, 0, every.min(n - i) as i32, 1);
+        // (Seven days in French, "jeu. ven. sam.", made the page wider than the screen in large text.)
+        let (span, all) = (every.min(n - i) as i32, n as i32);
+        crate::ui::fit::when_sized(&l, move |l, width| widgets::word_fits(l, (width.min(720) - 40) * span / all - 3));
+        labels.attach(&l, i as i32, 0, span, 1);
     }
     b.append(&labels);
     b
@@ -158,21 +162,22 @@ pub fn open(win: &Window, id: &str) {
     let range = Rc::new(Cell::new(Range::Today));
     let series: Rc<RefCell<Option<Series>>> = Rc::new(RefCell::new(None));
     let body = widgets::column();
-    // Four equal buttons across, as on Android.
-    let chips = gtk::Box::builder().orientation(gtk::Orientation::Horizontal).spacing(6).homogeneous(true).margin_start(20).margin_end(20).margin_top(8).margin_bottom(4).css_classes(["segmented"]).build();
-    // Four long names (French, or large text) don't fit at the usual size: a little smaller then.
-    if Range::ALL.iter().map(|r| range_label(*r).chars().count()).sum::<usize>() as i32 > 32 * 98304 / gtk::Settings::default().map_or(98304, |s| s.gtk_xft_dpi()).max(98304) {
+    // Four equal buttons across, as on Android; two and two in large text, or their words would have to be small.
+    let across = if gtk::Settings::default().is_some_and(|s| s.gtk_xft_dpi() > 115 * 1024) { 2 } else { 4 };
+    let chips = gtk::Grid::builder().column_spacing(6).row_spacing(6).column_homogeneous(true).margin_start(20).margin_end(20).margin_top(8).margin_bottom(4).css_classes(["segmented"]).build();
+    // Four long names (French) don't fit at the usual size: a little smaller then.
+    if across == 4 && Range::ALL.iter().map(|r| range_label(*r).chars().count()).sum::<usize>() as i32 > 32 * 98304 / gtk::Settings::default().map_or(98304, |s| s.gtk_xft_dpi()).max(98304) {
         chips.add_css_class("tight");
     }
     let mut first: Option<gtk::ToggleButton> = None;
-    for r in Range::ALL {
+    for (i, r) in (0..).zip(Range::ALL) {
         let tb = gtk::ToggleButton::builder().child(&gtk::Label::builder().label(range_label(r)).ellipsize(gtk::pango::EllipsizeMode::End).build()).active(r == Range::Today).build();
         if let Some(f) = &first {
             tb.set_group(Some(f));
         } else {
             first = Some(tb.clone());
         }
-        chips.append(&tb);
+        chips.attach(&tb, i % across, i / across, 1, 1);
     }
     body.append(&chips);
     let content = gtk::Box::new(gtk::Orientation::Vertical, 14);
