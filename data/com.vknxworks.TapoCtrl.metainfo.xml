@@ -90,6 +90,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.20" date="2026-12-30">
+      <description>
+        <p>With the phone on its side, the page for your PIN goes back to its top after a wrong PIN, so you see "Wrong PIN" or how long to wait. Before, that text stayed out of sight when you had scrolled down to the lower digits. When the phone asks for the keyring's password while the app is locked, you can type your PIN meanwhile: the page says that it waits and opens by itself once you've answered. While the keyring hasn't answered, the device list waits and comes by itself; "Start empty" is no longer offered then. "Try again" asks the keyring again. When you close the question for the phone's password after "Forgot PIN?", TapoCtrl says that nothing was deleted and you can go on with your PIN. With very large text, titles and headings stay whole and the energy page fits the screen. Checked on a Fairphone 6 with made-up data and a test build of the same code: updated from 1.0.19 with a PIN, a wrong PIN refused, PIN changed, after a restart the old one is refused and the new one opens. On a PC with the phone's system: the lock page on its side at two text sizes with wrong PINs, the wait and the right PIN, the PIN typed while the keyring's question is up, a keyring that answers late, "Forgot PIN?" refused and closed with a stand-in for the phone's password, the pages in very large text, and 100 starts with and without a PIN. Not tried: turning the phone itself, a real finger, real Tapo devices.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/TapoCtrl-Linux/releases/tag/v1.0.20</url>
+    </release>
     <release version="1.0.19" date="2026-12-29">
       <description>
         <p>Large text: the state on a device's tile ("No answer", "Older firmware", "Check certificate") could be cut off, run into the device's name, or make the home page wider than the screen. Now it stands whole on one line, or breaks between words. Short messages such as "Account saved" stay on one line. In a low window (the phone on its side, with the keyboard open) empty pages stay whole, and the field you type in stays readable and comes back into sight when you turn the phone. Tested on a PC with the phone's system: every state in English, Dutch, French and German, at three text sizes, upright and on its side. The update from 1.0.18 with an app PIN, a change of the PIN and a restart were also checked on a Fairphone 6. Not tried: real Tapo devices.</p>
