@@ -90,6 +90,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.22" date="2026-12-30">
+      <description>
+        <p>"Forgot PIN?" now erases only once your phone's keyring is open. The keyring can ask for its password first, and that question can stay up for two minutes; before, your devices and settings were already deleted while it waited (found by reading). Close the question, leave it unanswered or answer the phone's own question with no, and nothing is touched: the page says the lock is still on. On a screen 360 px wide with text at 1.3 times, a device that gives no answer no longer makes Home wider than the screen in German: its state goes over two lines. Checked on a Fairphone 6 with made-up data and a test build of the same code: updated from 1.0.21 with a PIN, a wrong PIN refused, the right one opens, five locked starts in a row, and "Forgot PIN?" to its end. On a PC with the phone's system: every file compared before and after for each of those answers, and the pages in German and French on a window 360 px wide.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/TapoCtrl-Linux/releases/tag/v1.0.22</url>
+    </release>
     <release version="1.0.21" date="2026-12-30">
       <description>
         <p>With large text, the grey hint in an empty field stays whole: its letters get smaller or its text is shorter; before, its end was cut off. A row's present value (Last state) no longer breaks in the middle of a word, a device whose model isn't known shows its address once instead of twice, and a power strip that answers only for its sockets no longer says that its state is unknown. The page behind the profile button is called You, as in the other Ctrl apps. Dragging on a text that can be marked should now scroll the page (not tried with a finger). Checked on a Fairphone 6 with made-up data and a test build of the same code: updated from 1.0.20 with a PIN, PIN changed, after a restart the old one is refused and the new one opens, and the You page and the page for adding a device opened. On a PC with the phone's system: every page in German and French at twice the text size, and 100 starts with and without a PIN. Not tried: turning the phone itself, a real finger.</p>

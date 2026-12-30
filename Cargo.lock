@@ -1308,7 +1308,7 @@ dependencies = [
 
 [[package]]
 name = "tapoctrl"
-version = "1.0.21"
+version = "1.0.22"
 dependencies = [
  "async-channel",
  "base64",
