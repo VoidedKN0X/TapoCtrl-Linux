@@ -30,6 +30,7 @@ impl Window {
         overlay.set_child(Some(&toasts));
         let win = adw::ApplicationWindow::builder().application(app).title("TapoCtrl").default_width(400).default_height(800).width_request(360).height_request(120).build();
         crate::ui::cover::install(&win, &overlay);
+        crate::ui::touchtext::install(&win);
         crate::rt::watch_touch(&win);
         win.connect_is_active_notify(|w| {
             crate::debug(if w.is_active() { "window active" } else { "window inactive" });

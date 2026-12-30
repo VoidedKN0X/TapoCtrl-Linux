@@ -230,6 +230,7 @@ fn range_dialog(s: &Rc<Screen>) {
     let initial = if p.scan_range.is_empty() { local::wifi_address().map(|me| { let o = me.octets(); format!("{}.{}.{}.0/24", o[0], o[1], o[2]) }).unwrap_or_default() } else { p.scan_range };
     let d = adw::AlertDialog::new(Some(t("Scan a network range")), Some(t("Type the network your Tapo devices are on, such as 192.168.0.0/24 (at most a /22, 1022 addresses; private ranges only). Away from home this works only through a VPN with a route to that network, such as a Tailscale subnet route. TP-Link's discovery broadcast doesn't cross a VPN, so TapoCtrl asks each address on its own; that takes a little longer.")));
     let entry = adw::EntryRow::builder().title(t("Network range")).text(&initial).build();
+    crate::ui::hint::fits(&entry);
     let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).build();
     list.append(&entry);
     let note = gtk::Label::builder().xalign(0.0).wrap(true).css_classes(["caption"]).margin_top(6).build();
@@ -371,6 +372,7 @@ pub fn open_with(win: &Window, address: Option<&str>) {
     top.set_margin_top(10);
     let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).build();
     let ip = adw::EntryRow::builder().title(t("Device address (IP)")).input_purpose(gtk::InputPurpose::Number).build();
+    crate::ui::hint::fits(&ip);
     list.append(&ip);
     top.append(&list);
     let add_btn = widgets::cta(t("Add"), Some("list-add-symbolic"), |_| {});

@@ -670,6 +670,7 @@ pub fn ring(from: f64, fraction: f64, content: &impl IsA<gtk::Widget>) -> gtk::O
 pub fn ask_text(win: &Window, title: &str, body: Option<&str>, label: &str, initial: &str, confirm_label: &str, allow_empty: bool, on: impl Fn(String) + 'static) {
     let d = adw::AlertDialog::new(Some(title), body);
     let entry = adw::EntryRow::builder().title(label).text(initial).build();
+    crate::ui::hint::fits(&entry);
     let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).build();
     list.append(&entry);
     d.set_extra_child(Some(&list));

@@ -73,6 +73,6 @@ pub fn open(win: &Window) {
     foot.append(&center(&t("Google-free · Telemetry-free · arm64").to_uppercase(), &["lock-brand"]));
     foot.append(&center(&f("TapoCtrl {a0} · VKNXWorks", &[("a0", &env!("CARGO_PKG_VERSION"))]), &["mono", "dim-label", "caption"]));
     body.append(&foot);
-    let (page, _) = widgets::page(t("Profile"), &widgets::scroll(&body));
+    let (page, _) = widgets::page(t("You"), &widgets::scroll(&body));
     win.push(&page);
 }

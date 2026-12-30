@@ -56,7 +56,9 @@ pub fn open(win: &Window) {
     body.append(&intro);
     let fields = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list", "group-body"]).build();
     let email = adw::EntryRow::builder().title(t("Email")).input_purpose(gtk::InputPurpose::Email).build();
+    crate::ui::hint::fits(&email);
     let password = adw::PasswordEntryRow::builder().title(t("Password")).build();
+    crate::ui::hint::fits(&password);
     fields.append(&email);
     fields.append(&password);
     body.append(&fields);

@@ -420,7 +420,7 @@ fn settings_group(win: &Window, id: &str, s: &DeviceState, body: &gtk::Box) {
                 PowerCut::LastState => t("Last state"),
                 PowerCut::AlwaysOn => t("On"),
                 PowerCut::AlwaysOff => t("Off"),
-            }).wrap(true).justify(gtk::Justification::Right).xalign(1.0).css_classes(["dim-label"]).build());
+            }).wrap(true).natural_wrap_mode(gtk::NaturalWrapMode::None).justify(gtk::Justification::Right).xalign(1.0).css_classes(["dim-label"]).build());
             g.add(&r);
         }
         body.append(&g.root);
@@ -446,8 +446,10 @@ fn content(win: &Window, id: &str, page: &adw::NavigationPage) -> gtk::Box {
     }
     let info = st.info.clone();
     let on = info.as_ref().and_then(|i| i.on);
-    // A hub has no power of its own to switch: its sensors and switches are listed below.
-    if !info.as_ref().is_some_and(|i| i.is_hub()) {
+    // A hub has no power of its own to switch: its sensors and switches are listed below. The same for a strip that only
+    // answers for its sockets: "State unknown" stood above the sockets' switches.
+    let only_parts = on.is_none() && st.error.is_none() && st.children.as_ref().is_some_and(|k| !k.is_empty());
+    if !only_parts && !info.as_ref().is_some_and(|i| i.is_hub()) {
         let label = info.as_ref().map(|i| i.model.clone()).filter(|m| !m.is_empty()).unwrap_or_else(|| if d.model.is_empty() { d.ip.clone() } else { d.model.clone() });
         let big = match on {
             Some(true) => t("On"),
@@ -470,7 +472,8 @@ fn content(win: &Window, id: &str, page: &adw::NavigationPage) -> gtk::Box {
             }
             _ => None,
         };
-        body.append(&hero_card(&label, &d.ip, big, sub, action));
+        // (Model not known yet: the address stands there once, not twice.)
+        body.append(&hero_card(&label, if label == d.ip { "" } else { &d.ip }, big, sub, action));
     }
     if let Some(i) = &info {
         if i.is_light() || i.is_switch() {

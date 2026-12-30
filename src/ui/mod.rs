@@ -29,6 +29,8 @@ pub mod release;
 #[cfg(feature = "testhooks")]
 pub mod soak;
 pub mod util;
+pub mod hint;
+pub mod touchtext;
 pub mod widgets;
 pub mod window;
 pub mod you;
