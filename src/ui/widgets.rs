@@ -519,9 +519,10 @@ pub fn status_tag(text: &str, class: &str) -> gtk::Box {
     // (NaturalWrapMode::None: the label asks for its whole text's width and wraps only when the tile is narrower.)
     let dpi = gtk::Settings::default().map_or(98304, |s| s.gtk_xft_dpi());
     let letter = 6.6 * if dpi > 0 { dpi } else { 98304 } as f64 / 98304.0; // and 1 px between them: .status-text in style.css
-    let room = 128.0;
-    let fits = |n: usize| n as f64 * (letter + 1.0) <= room;
-    let long = text.contains(' ') && !fits(text.chars().count());
+    // 106: a tile on a screen 360 px wide, where "KEINE ANTWORT" at 1.3 times made the page wider than the screen.
+    let room = if large_text() { 128.0 } else { 106.0 };
+    let fits = |n: usize, gap: f64| n as f64 * (letter + gap) <= room;
+    let long = text.contains(' ') && !fits(text.chars().count(), 1.0);
     let l = gtk::Label::builder().label(text.to_uppercase()).xalign(0.0).natural_wrap_mode(gtk::NaturalWrapMode::None).css_classes(["status-text"]).build();
     if long {
         l.add_css_class("status-long"); // no space between the letters: with it GTK breaks a text that fits, and its second line ran into the name
@@ -531,9 +532,10 @@ pub fn status_tag(text: &str, class: &str) -> gtk::Box {
         l.set_ellipsize(gtk::pango::EllipsizeMode::End);
     }
     let longest = text.split_whitespace().map(|w| w.chars().count()).max().unwrap_or(0);
-    if !fits(longest) {
+    let gap = if long { 0.4 } else { 1.0 }; // a long state has no space between its letters
+    if !fits(longest, gap) {
         let small = gtk::pango::AttrList::new();
-        small.insert(gtk::pango::AttrFloat::new_scale((room / longest as f64 - 1.0) / letter));
+        small.insert(gtk::pango::AttrFloat::new_scale((room / longest as f64 - gap) / letter));
         l.set_attributes(Some(&small));
     }
     let d = gtk::Box::builder().css_classes(["status-dot"]).valign(gtk::Align::Center).build();
