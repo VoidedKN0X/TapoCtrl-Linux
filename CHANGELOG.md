@@ -4,6 +4,14 @@ What changed in each release of TapoCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.TapoCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.23 (2026-12-31)
+
+**Fixed:** **The electricity price.** A price typed wrong, like 0,3x, was cut to 0,3 and saved without a word. Now such a text is marked in red, and it can't be saved until it's right; a comma and a point are both the decimal point. The Settings page shows the new price and currency at once. If you typed a price in TapoCtrl, look at it once.
+
+After a window to save a file (the energy as CSV, your settings), the app could now and then close by itself; that is fixed. With the phone on its side and back upright, a large number no longer keeps the window too wide.
+
+Tested on a PC with the phone's system and made-up devices: a wrong and a right price typed key by key, a device renamed, moved to a new room, its light, timer and effect settings changed, each looked at again after a restart; the energy of a day and the settings saved to a file and the files read; the account saved and forgotten; a device removed and added again, also found by the search; 400 starts with and without a PIN. On a Fairphone 6: the update from 1.0.22 with a PIN, a wrong and the right PIN, the price. Not tried: real Tapo devices.
+
 ## v1.0.22 (2026-12-30)
 
 "Forgot PIN?" now erases only once your phone's keyring is open. The keyring can ask for its password first, and that question can stay up for two minutes; before, your devices and settings were already deleted while it waited (found by reading). Close the question, leave it unanswered or answer the phone's own question with no, and nothing is touched: the page says the lock is still on. On a screen 360 px wide with text at 1.3 times, a device that gives no answer no longer makes Home wider than the screen in German: its state goes over two lines. Checked on a Fairphone 6 with made-up data and a test build of the same code: updated from 1.0.21 with a PIN, a wrong PIN refused, the right one opens, five locked starts in a row, and "Forgot PIN?" to its end. On a PC with the phone's system: every file compared before and after for each of those answers, and the pages in German and French on a window 360 px wide.
