@@ -495,7 +495,7 @@ fn content(win: &Window, id: &str, page: &adw::NavigationPage) -> gtk::Box {
     let (w, idc, cn) = (win.clone(), id.to_string(), current_name.clone());
     let rename = widgets::nav_row(t("Rename"), Some(&current_name), Some("document-edit-symbolic"), move || {
         let (w2, idc) = (w.clone(), idc.clone());
-        widgets::ask_text(&w, t("Rename"), None, t("Name"), &cn, t("Save"), false, move |name| {
+        widgets::ask_text(&w, t("Rename"), None, t("Name"), &cn, t("Save"), widgets::some_text, move |name| {
             let (w, idc) = (w2.clone(), idc.clone());
             let name: String = name.chars().take(32).collect();
             rt::spawn_local(async move { util::toast_err(&w, devices::rename(&idc, &name).await) });

@@ -71,7 +71,7 @@ impl Prefs {
     }
     /// The tariff as a number, or None when it's blank or not a number.
     pub fn tariff_per_kwh(&self) -> Option<f64> {
-        self.tariff.replace(',', ".").trim().parse::<f64>().ok().filter(|v| *v >= 0.0 && *v < 1000.0)
+        price(&self.tariff)
     }
     pub fn theme_key(&self) -> &'static str {
         match self.theme.as_str() {
@@ -166,4 +166,25 @@ pub fn watch(owner: &impl gtk::prelude::IsA<gtk::Widget>, f: impl Fn(&Prefs) + '
     use gtk::prelude::*;
     let w = owner.upcast_ref::<gtk::Widget>().downgrade();
     WATCHERS.with(|v| v.borrow_mut().push((w, crate::ui::release::tie(owner, std::rc::Rc::new(f) as std::rc::Rc<dyn Fn(&Prefs)>))));
+}
+
+/// A price per kWh as it's typed, with a point or a comma; None when the text is no number, or none for a price.
+pub fn price(text: &str) -> Option<f64> {
+    let text = text.trim();
+    if !text.chars().all(|c| c.is_ascii_digit() || c == '.' || c == ',') {
+        return None;
+    }
+    text.replace(',', ".").parse::<f64>().ok().filter(|v| *v < 1000.0)
+}
+
+#[cfg(test)]
+mod price_tests {
+    #[test]
+    fn a_price_is_what_was_typed_or_none() {
+        assert_eq!(super::price("0,30"), Some(0.3));
+        assert_eq!(super::price(" 0.285 "), Some(0.285));
+        for wrong in ["", "x", "0,3x", "1.2.3", "-1", "1000", "1e2", "inf", "."] {
+            assert_eq!(super::price(wrong), None, "{wrong}");
+        }
+    }
 }

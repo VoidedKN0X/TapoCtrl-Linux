@@ -668,8 +668,13 @@ pub fn ring(from: f64, fraction: f64, content: &impl IsA<gtk::Widget>) -> gtk::O
     o
 }
 
-/// Asks for one line of text. `on` gets it when confirmed (empty allowed when `allow_empty`).
-pub fn ask_text(win: &Window, title: &str, body: Option<&str>, label: &str, initial: &str, confirm_label: &str, allow_empty: bool, on: impl Fn(String) + 'static) {
+/// For `ask_text`: any text but none.
+pub fn some_text(text: &str) -> bool {
+    !text.trim().is_empty()
+}
+
+/// Asks for one line of text; it can be saved only while `right` says so, and `on` gets it then.
+pub fn ask_text(win: &Window, title: &str, body: Option<&str>, label: &str, initial: &str, confirm_label: &str, right: fn(&str) -> bool, on: impl Fn(String) + 'static) {
     let d = adw::AlertDialog::new(Some(title), body);
     let entry = adw::EntryRow::builder().title(label).text(initial).build();
     crate::ui::hint::fits(&entry);
@@ -680,30 +685,39 @@ pub fn ask_text(win: &Window, title: &str, body: Option<&str>, label: &str, init
     d.set_response_appearance("ok", adw::ResponseAppearance::Suggested);
     d.set_default_response(Some("ok"));
     d.set_close_response("cancel");
-    d.set_response_enabled("ok", allow_empty || !initial.trim().is_empty());
+    d.set_response_enabled("ok", right(initial));
     {
-        let d2 = d.clone();
-        entry.connect_changed(move |e| d2.set_response_enabled("ok", allow_empty || !e.text().trim().is_empty()));
+        let d2 = d.downgrade();
+        entry.connect_changed(move |e| {
+            let ok = right(&e.text());
+            // (An empty field that needs a text isn't marked: nothing wrong stands there.)
+            if ok || e.text().trim().is_empty() { e.remove_css_class("error") } else { e.add_css_class("error") }
+            if let Some(d) = d2.upgrade() {
+                d.set_response_enabled("ok", ok);
+            }
+        });
     }
     {
-        let d2 = d.clone();
+        let d2 = d.downgrade();
         entry.connect_entry_activated(move |_| {
+            let Some(d2) = d2.upgrade() else { return };
             if d2.is_response_enabled("ok") {
                 d2.emit_by_name::<()>("response", &[&"ok"]);
                 d2.close();
             }
         });
     }
+    let entry = entry.downgrade();
+    let e = entry.clone();
     d.connect_response(None, move |_, r| {
-        if r == "ok" {
-            on(entry.text().to_string());
+        if let Some(e) = e.upgrade().filter(|_| r == "ok") {
+            on(e.text().to_string());
         }
     });
     d.present(Some(win.widget()));
-    let e = d.extra_child();
     glib::idle_add_local_once(move || {
-        if let Some(e) = e {
-            e.child_focus(gtk::DirectionType::TabForward);
+        if let Some(e) = entry.upgrade() {
+            e.grab_focus();
         }
     });
 }

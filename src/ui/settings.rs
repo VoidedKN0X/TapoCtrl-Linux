@@ -58,24 +58,41 @@ fn content(win: &Window) -> gtk::Box {
     body.append(&g.root);
 
     let g = Group::new(Some(t("Energy"))).with_footer(t("Used to estimate what plugs that measure energy (such as the P110 and P115) cost today and this month."));
-    let tariff_sub = match s.tariff_per_kwh() {
-        Some(_) => f("{a0} {a1} per kWh", &[("a0", &s.tariff), ("a1", &s.currency)]),
-        None => t("Not set").to_string(),
+    let price_text = || {
+        let s = prefs::load();
+        match s.tariff_per_kwh() {
+            Some(_) => f("{a0} {a1} per kWh", &[("a0", &s.tariff), ("a1", &s.currency)]),
+            None => t("Not set").to_string(),
+        }
     };
     let w = win.clone();
-    let cur = s.currency.clone();
-    g.add(&widgets::nav_row(t("Electricity price"), Some(&tariff_sub), Some("tapo-chart-symbolic"), move || {
-        widgets::ask_text(&w, t("Electricity price"), None, &f("Price per kWh in {a0}", &[("a0", &cur)]), &prefs::load().tariff, t("Save"), true, move |v| {
-            let clean: String = v.chars().filter(|c| c.is_ascii_digit() || *c == '.' || *c == ',').take(10).collect();
-            prefs::update(|p| p.tariff = clean.trim().to_string());
+    let price_row = Rc::new(gtk::glib::WeakRef::<adw::ActionRow>::new());
+    let shown = {
+        let row = price_row.clone();
+        move || {
+            if let Some(r) = row.upgrade() {
+                r.set_subtitle(&gtk::glib::markup_escape_text(&price_text()));
+            }
+        }
+    };
+    let now = shown.clone();
+    let r = widgets::nav_row(t("Electricity price"), Some(&price_text()), Some("tapo-chart-symbolic"), move || {
+        let now = now.clone();
+        let s = prefs::load();
+        widgets::ask_text(&w, t("Electricity price"), None, &f("Price per kWh in {a0}", &[("a0", &s.currency)]), &s.tariff, t("Save"), |v| v.trim().is_empty() || prefs::price(v).is_some(), move |v| {
+            prefs::update(|p| p.tariff = v.trim().to_string());
+            now();
         });
-    }));
+    });
+    price_row.set(Some(&r));
+    g.add(&r);
     let mut opts: Vec<(String, String)> = CURRENCIES.iter().map(|c| (c.to_string(), c.to_string())).collect();
     if !CURRENCIES.contains(&s.currency.as_str()) {
         opts.insert(0, (s.currency.clone(), s.currency.clone()));
     }
-    g.add(&widgets::choice_row(win, t("Currency"), None, opts, s.currency.clone(), |v| {
+    g.add(&widgets::choice_row(win, t("Currency"), None, opts, s.currency.clone(), move |v| {
         prefs::update(|p| p.currency = v);
+        shown();
     }));
     body.append(&g.root);
 

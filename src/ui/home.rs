@@ -202,7 +202,7 @@ pub fn pick_room(win: &Window, d: &SavedDevice, rooms: &[String]) {
         "\u{0}none" => devices::set_room(&id, ""),
         "\u{0}new" => {
             let id = id.clone();
-            widgets::ask_text(&w, t("New room"), None, t("Room"), "", t("Save"), false, move |name| devices::set_room(&id, &name));
+            widgets::ask_text(&w, t("New room"), None, t("Room"), "", t("Save"), widgets::some_text, move |name| devices::set_room(&id, &name));
         }
         other => devices::set_room(&id, other),
     });
