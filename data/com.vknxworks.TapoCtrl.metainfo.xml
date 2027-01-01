@@ -90,6 +90,9 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.24" date="2027-01-01">
+      <url type="details">https://github.com/VoidedKN0X/TapoCtrl-Linux/releases/tag/v1.0.24</url>
+    </release>
     <release version="1.0.23" date="2026-12-31">
       <description>
         <p>The electricity price. A price typed wrong, like 0,3x, was cut to 0,3 and saved without a word. Now such a text is marked in red, and it can't be saved until it's right; a comma and a point are both the decimal point. The Settings page shows the new price and currency at once. If you typed a price in TapoCtrl, look at it once.</p>

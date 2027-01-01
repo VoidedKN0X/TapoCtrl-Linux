@@ -4,6 +4,17 @@ What changed in each release of TapoCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.TapoCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.24 (2027-01-01)
+
+**Fixed**
+
+- With the phone on its side and the keyboard open there is only a low strip left for the app. The field you type in now stays in sight there in more cases, also with very large text
+- Brightness, colour and colour temperature: a finger that goes up or down over a slider now scrolls the page. Before, it also changed the value, and the lamp changed along with it
+- A file of the app that is read at the very moment it is saved for the first time no longer counts as damaged
+- A newer library for the connection with the phone's keyring, where the app keeps its keys
+
+Tested on a PC with the phone's system and made-up devices: a lamp moved to a new room, its effect and brightness set by tap and by drag, a finger that scrolls past the sliders, the electricity price, the settings and the energy saved to files; 400 starts with and without a PIN. On a Fairphone 6: the update from 1.0.23 with a PIN, a wrong and the right PIN, five starts while locked. Not tried: real Tapo devices.
+
 ## v1.0.23 (2026-12-31)
 
 **Fixed:** **The electricity price.** A price typed wrong, like 0,3x, was cut to 0,3 and saved without a word. Now such a text is marked in red, and it can't be saved until it's right; a comma and a point are both the decimal point. The Settings page shows the new price and currency at once. If you typed a price in TapoCtrl, look at it once.
