@@ -4,7 +4,7 @@
 //! and rename, device info, firmware and remove. Opening and refreshing only read; every change is sent
 //! from a tap on its control.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use adw::prelude::*;
@@ -24,6 +24,8 @@ use crate::ui::window::Window;
 thread_local! {
     /// When a slider was last moved: the page isn't rebuilt under your finger.
     static TOUCHED: Cell<i64> = const { Cell::new(0) };
+    /// The sliders on the page: true while a finger is on one.
+    static HELD: RefCell<Vec<std::rc::Weak<Cell<bool>>>> = const { RefCell::new(vec![]) };
 }
 
 fn now_ms() -> i64 {
@@ -31,7 +33,11 @@ fn now_ms() -> i64 {
 }
 
 fn touched_recently() -> bool {
-    now_ms() - TOUCHED.with(|t| t.get()) < 1500
+    let held = HELD.with_borrow_mut(|l| {
+        l.retain(|h| h.strong_count() > 0);
+        l.iter().any(|h| h.upgrade().is_some_and(|h| h.get()))
+    });
+    held || now_ms() - TOUCHED.with(|t| t.get()) < 1500
 }
 
 /// A labelled slider that sends its value once you stop moving it.
@@ -50,10 +56,13 @@ pub fn slider(title: &str, value: i64, min: i64, max: i64, step: i64, display: R
     let pending: Rc<Cell<Option<glib::SourceId>>> = Rc::new(Cell::new(None));
     let commit = Rc::new(commit);
     let last = Rc::new(Cell::new(value));
+    let whole = move |v: f64| ((v / step as f64).round() as i64 * step).clamp(min, max);
     scale.connect_value_changed(move |s| {
-        let v = ((s.value() / step as f64).round() as i64 * step).clamp(min, max);
-        val.set_label(&display(v));
+        val.set_label(&display(whole(s.value())));
         TOUCHED.with(|t| t.set(now_ms()));
+    });
+    let held = crate::ui::slider::sends(&scale, move |v| {
+        let v = whole(v);
         if let Some(id) = pending.take() {
             id.remove();
         }
@@ -66,6 +75,7 @@ pub fn slider(title: &str, value: i64, min: i64, max: i64, step: i64, display: R
             }
         })));
     });
+    HELD.with_borrow_mut(|l| l.push(Rc::downgrade(&held)));
     let row = gtk::ListBoxRow::builder().activatable(false).child(&b).build();
     row.upcast()
 }

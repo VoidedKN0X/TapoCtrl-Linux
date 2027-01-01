@@ -2,6 +2,8 @@
 #[allow(dead_code)] // shared, identical in every Ctrl app; here only for the glow's radius (Android's tab bar doesn't blur)
 pub mod calm;
 pub mod room;
+pub mod title_slot;
+pub mod slider;
 pub mod inview;
 pub mod unreadable;
 pub mod fit;
